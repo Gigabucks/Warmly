@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FrameCraft Studio — Mobile Order App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pure JS QR Code Generator (Zero CORS issues on Canvas) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- EmailJS SDK for Real Email OTP -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <!-- Google Fonts for UI & Customizable Frame Messages -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;1,600&family=Pacifico&family=Playfair+Display:wght@600;700&family=Poppins:wght@500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulseRing { 0% { transform: scale(0.95); opacity: 0.7; } 50% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.7; } }
+    .recording-pulse { animation: pulseRing 1.1s infinite ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex justify-center">
+
+  <!-- Mobile App Shell -->
+  <div id="app-shell" class="w-full max-w-md bg-slate-50 min-h-screen shadow-2xl relative flex flex-col overflow-x-hidden">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-sm pointer-events-none space-y-2"></div>
+
+    <!-- ==================== SCREEN 1: AUTH / LOGIN ==================== -->
+    <section id="screen-login" class="flex-1 flex flex-col justify-between p-5 fade-in">
+      <!-- Top Bar with Subtle Small-Font Admin Login -->
+      <div class="flex items-center justify-end pt-1">
+        <button onclick="openAdminLoginModal()" class="text-[11px] font-semibold text-slate-400 hover:text-indigo-600 transition px-2 py-1 rounded-lg">
+          Admin Login
+        </button>
+      </div>
+
+      <!-- Brand & Customer Login Card -->
+      <div class="my-auto py-4 space-y-5">
+        <div class="text-center space-y-2">
+          <div class="brand-logo-slot mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-lg overflow-hidden">
+            <span class="text-2xl font-extrabold">FC</span>
+          </div>
+          <h1 class="brand-name-text text-2xl font-extrabold tracking-tight text-slate-900">FrameCraft Studio</h1>
+          <p class="text-xs text-slate-500">Custom Photo Frames, Personalized Messages &amp; Voice Memories</p>
+        </div>
+
+        <!-- Welcome Back Banner (Shows Sender Name if saved) -->
+        <div id="welcome-back-banner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">Welcome Back</p>
+            <p id="welcome-back-name" class="text-sm font-extrabold text-indigo-950 truncate"></p>
+            <p id="welcome-back-email" class="text-[11px] text-indigo-700/80 truncate"></p>
+          </div>
+          <button onclick="useSavedEmail()" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition">
+            Quick Login
+          </button>
+        </div>
+
+        <!-- Customer OTP Login Form -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-slate-900">Customer Login</h2>
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600">OTP for New Users</span>
+          </div>
+
+          <!-- Step A: Email & Optional Referral -->
+          <div id="login-step-email" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Email ID</label>
+              <input id="cust-login-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Referral Code <span class="text-slate-400 font-normal">(Optional)</span></label>
+              <input id="cust-login-ref" type="text" placeholder="e.g. FC4A8B" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase outline-none focus:border-indigo-500" />
+            </div>
+            <button id="btn-send-otp" onclick="sendCustomerOTP()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition">
+              Continue
+            </button>
+          </div>
+
+          <!-- Step B: Enter OTP -->
+          <div id="login-step-otp" class="hidden space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl">
+              <span id="otp-sent-to-label" class="truncate font-medium"></span>
+              <button onclick="resetLoginToEmail()" class="text-indigo-600 font-bold shrink-0 ml-2">Change</button>
+            </div>
+
+            <!-- Demo OTP Box (Automatically hidden when EmailJS is configured) -->
+            <div id="demo-otp-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-amber-700">Demo Mode OTP</p>
+                <p id="demo-otp-value" class="text-lg font-extrabold tracking-widest text-amber-900">000000</p>
+              </div>
+              <button onclick="autofillDemoOTP()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-bold">Auto-Fill</button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Enter 6-Digit OTP</label>
+              <input id="cust-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="• • • • • •" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-center text-lg font-extrabold tracking-[0.4em] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <button onclick="verifyCustomerOTP()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-200 transition">
+              Verify &amp; Login
+            </button>
+            <button onclick="sendCustomerOTP()" class="w-full py-2 text-xs font-bold text-indigo-600 hover:underline">
+              Resend OTP
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Care WhatsApp Button -->
+        <button onclick="openWhatsAppCare()" class="w-full py-3 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 transition">
+          <span class="text-base">💬</span>
+          <span>Customer Care WhatsApp: <span class="care-whatsapp-display">+91 9876543210</span></span>
+        </button>
+      </div>
+
+      <!-- Bottom Terms & Conditions Link -->
+      <div class="text-center pb-2 pt-3">
+        <button onclick="openTermsModal()" class="text-[11px] text-slate-400 hover:text-indigo-600 underline underline-offset-2 transition">
+          Terms &amp; Conditions — Click here to view
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: CUSTOMER PORTAL ==================== -->
+    <section id="screen-customer" class="hidden flex-1 flex flex-col min-h-screen">
+      <!-- Sticky Top Header -->
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="brand-logo-slot w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0 overflow-hidden">FC</div>
+          <div class="min-w-0">
+            <h1 class="brand-name-text text-sm font-extrabold text-slate-900 truncate">FrameCraft Studio</h1>
+            <p id="cust-header-welcome" class="text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openWhatsAppCare()" title="Customer Care WhatsApp" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base hover:bg-emerald-100 transition">💬</button>
+          <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-bold transition">Logout</button>
+        </div>
+      </header>
+
+      <!-- Customer Navigation Tabs -->
+      <nav class="bg-white border-b border-slate-200 px-3 py-2 grid grid-cols-3 gap-1.5 sticky top-[61px] z-20">
+        <button onclick="switchCustomerTab('create')" id="cust-tab-create" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">Create Order</button>
+        <button onclick="switchCustomerTab('orders')" id="cust-tab-orders" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition">My Orders</button>
+        <button onclick="switchCustomerTab('refer')" id="cust-tab-refer" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition">Refer &amp; Earn</button>
+      </nav>
+
+      <!-- Main Customer Content -->
+      <main class="flex-1 p-4 pb-8 space-y-4">
+
+        <!-- TAB 1: CREATE ORDER -->
+        <div id="cust-view-create" class="space-y-4 fade-in">
+          <!-- Editing Draft Banner -->
+          <div id="editing-draft-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div class="text-xs font-bold text-amber-800">Editing Draft <span id="editing-draft-num"></span></div>
+            <button onclick="resetOrderForm()" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-[11px] font-bold text-amber-700">New Order</button>
+          </div>
+
+          <!-- Live Framed Preview Card -->
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Live Frame Preview</span>
+              <span id="preview-size-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">8×10 in</span>
+            </div>
+            <div class="w-full flex justify-center bg-slate-100 rounded-2xl p-3">
+              <canvas id="order-preview-canvas" class="max-w-full max-h-[340px] rounded-xl shadow-md bg-white"></canvas>
+            </div>
+            <div id="qr-status-bar" class="hidden bg-indigo-50 border border-indigo-100 rounded-xl px-3 py-2 flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-indigo-800">📱 Scannable Voice+Video QR added to frame</span>
+              <span id="qr-video-progress" class="font-bold text-indigo-600">Ready</span>
+            </div>
+          </div>
+
+          <!-- Step 1: Upload Photo -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">1. Upload Your Photo</h3>
+              <span id="photo-uploaded-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Uploaded ✓</span>
+            </div>
+            <label class="block w-full border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-4 text-center cursor-pointer transition">
+              <input id="cust-photo-input" type="file" accept="image/*" class="hidden" onchange="handleCustomerPhotoUpload(event)" />
+              <div class="text-2xl mb-1">🖼️</div>
+              <p class="text-xs font-bold text-indigo-700">Tap to Select or Capture Photo</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">JPG, PNG, WEBP supported</p>
+            </label>
+          </div>
+
+          <!-- Step 2: Choose Frame Type (No individual prices) -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">2. Choose Frame Type</h3>
+              <span id="selected-frame-label" class="text-[11px] font-bold text-indigo-600 truncate max-w-[55%]"></span>
+            </div>
+            <!-- Category Filter Pills -->
+            <div id="cust-frame-categories" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+            <!-- Frame Grid -->
+            <div id="cust-frame-gallery" class="grid grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-0.5"></div>
+          </div>
+
+          <!-- Step 3: Choose Frame Size & Price -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">3. Choose Frame Size</h3>
+              <span id="selected-size-label" class="text-[11px] font-bold text-emerald-700"></span>
+            </div>
+            <div id="cust-size-gallery" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Step 4: Custom Message (Up to 200 Letters) -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">4. Add Custom Message</h3>
+              <span id="text-char-counter" class="text-[11px] font-bold text-slate-400">0 / 200</span>
+            </div>
+            <textarea id="cust-message-input" rows="3" maxlength="200" oninput="handleMessageInput()" placeholder="Write your wishes, name, or date (max 200 characters)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500 resize-none"></textarea>
+          </div>
+
+          <!-- Step 5: Optional Voice Recording (Max 10s, Admin Toggleable) -->
+          <div id="step-voice-section" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">5. Record Voice Note <span class="text-xs font-medium text-slate-400">(Optional, max 10s)</span></h3>
+              <span id="voice-timer" class="text-xs font-mono font-bold text-slate-500">00:00 / 00:10</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Record a 10-second voice message. A small scannable QR code will be placed on your frame so anyone can scan &amp; play your voice memory!
+            </p>
+            <div class="flex items-center gap-2">
+              <button id="btn-start-record" type="button" onclick="startVoiceRecording()" class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <span>🎙️</span> Start Recording
+              </button>
+              <button id="btn-stop-record" type="button" onclick="stopVoiceRecording()" class="hidden flex-1 py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 recording-pulse">
+                <span>⏹️</span> Stop Recording
+              </button>
+              <button id="btn-delete-record" type="button" onclick="clearVoiceRecording()" class="hidden px-3 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">
+                Delete
+              </button>
+            </div>
+            <audio id="cust-audio-preview" controls class="hidden w-full h-10"></audio>
+          </div>
+
+          <!-- Step 6 (or 5): Shipping Addresses -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+            <h3 id="step-address-heading" class="text-sm font-extrabold text-slate-900">6. Shipping Addresses</h3>
+
+            <!-- FROM FULL ADDRESS -->
+            <div class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <p class="text-xs font-extrabold text-indigo-700 uppercase tracking-wider">From Full Address (Sender)</p>
+              <div class="grid grid-cols-1 gap-2">
+                <input id="from-name" type="text" placeholder="Sender Full Name *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <input id="from-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this); syncSameAddressIfChecked();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <textarea id="from-address" rows="2" placeholder="Door No, Street, Landmark *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500 resize-none"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="from-city" type="text" placeholder="City *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="from-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="from-state" type="text" placeholder="State *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="from-country" type="text" value="India" placeholder="Country *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- TO FULL ADDRESS -->
+            <div class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider">To Full Address (Receiver)</p>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+                  <input id="same-as-from-checkbox" type="checkbox" onchange="toggleSameAsFrom()" class="w-3.5 h-3.5 accent-indigo-600 rounded" />
+                  <span class="text-[11px] font-bold text-slate-700">Same as above</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 gap-2">
+                <input id="to-name" type="text" placeholder="Receiver Full Name *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <input id="to-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <textarea id="to-address" rows="2" placeholder="Door No, Street, Landmark *" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500 resize-none"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="to-city" type="text" placeholder="City *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="to-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <input id="to-state" type="text" placeholder="State *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="to-country" type="text" value="India" placeholder="Country *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Order Total & Action Buttons -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Order Price Summary</h3>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between text-slate-600">
+                <span id="sum-size-label">Frame Size</span>
+                <span id="sum-size-price" class="font-bold text-slate-800">₹0</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span id="sum-courier-label">Courier (Local)</span>
+                <span id="sum-courier-price" class="font-bold text-slate-800">₹50</span>
+              </div>
+              <div class="border-t border-slate-100 pt-2 flex justify-between text-base font-extrabold text-slate-900">
+                <span>Total Payable</span>
+                <span id="sum-total-price" class="text-indigo-700">₹0</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button onclick="saveOrderAsDraft()" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition">
+                Save as Draft
+              </button>
+              <button onclick="saveAndOpenPayment()" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-200 transition">
+                Save &amp; Pay →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: MY ORDERS -->
+        <div id="cust-view-orders" class="hidden space-y-3 fade-in">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-slate-900">My Orders &amp; Drafts</h2>
+            <button onclick="switchCustomerTab('create')" class="text-xs font-bold text-indigo-600">+ New Order</button>
+          </div>
+          <div id="cust-orders-list" class="space-y-3"></div>
+        </div>
+
+        <!-- TAB 3: REFER & EARN -->
+        <div id="cust-view-refer" class="hidden space-y-4 fade-in">
+          <div class="bg-gradient-to-br from-indigo-600 to-purple-600 rounded-3xl p-5 text-white shadow-lg space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-100">Your Reward Points</span>
+              <span class="text-2xl">🎁</span>
+            </div>
+            <p id="refer-points-balance" class="text-4xl font-extrabold">0 pts</p>
+            <p class="text-xs text-indigo-100 leading-relaxed">
+              Share your referral code with friends! Whenever a referred friend places a paid order, you automatically earn <strong id="refer-points-per-order">50</strong> reward points.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">Your Referral Code</p>
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
+              <span id="refer-code-display" class="text-xl font-extrabold tracking-widest text-indigo-700">FC0000</span>
+              <button onclick="copyReferralCode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Copy</button>
+            </div>
+            <button onclick="shareReferralWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition">
+              <span>📲</span> Share on WhatsApp
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Terms & Conditions Link -->
+        <div class="text-center pt-4">
+          <button onclick="openTermsModal()" class="text-[11px] text-slate-400 hover:text-indigo-600 underline underline-offset-2 transition">
+            Terms &amp; Conditions — Click here to view
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== SCREEN 3: ADMIN PORTAL ==================== -->
+    <section id="screen-admin" class="hidden flex-1 flex flex-col min-h-screen">
+      <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="brand-logo-slot w-9 h-9 rounded-xl bg-indigo-500 text-white flex items-center justify-center text-xs font-extrabold shrink-0 overflow-hidden">FC</div>
+          <div class="min-w-0">
+            <h1 class="brand-name-text text-sm font-extrabold truncate">FrameCraft Studio</h1>
+            <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Admin Dashboard</p>
+          </div>
+        </div>
+        <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-bold transition">Logout</button>
+      </header>
+
+      <!-- Admin Nav Tabs -->
+      <nav class="bg-white border-b border-slate-200 px-3 py-2 grid grid-cols-3 gap-1.5 sticky top-[60px] z-20">
+        <button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Orders</button>
+        <button onclick="switchAdminTab('frames')" id="admin-tab-frames" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Frames &amp; Sizes</button>
+        <button onclick="switchAdminTab('settings')" id="admin-tab-settings" class="py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Settings</button>
+      </nav>
+
+      <main class="flex-1 p-4 pb-10 space-y-4">
+
+        <!-- ADMIN TAB 1: ORDERS & CUSTOMER-WISE SUMMARY -->
+        <div id="admin-view-orders" class="space-y-4 fade-in">
+          <!-- KPI Stats -->
+          <div class="grid grid-cols-4 gap-2">
+            <div class="bg-white rounded-2xl p-2.5 text-center border border-slate-100 shadow-sm">
+              <p class="text-[9px] font-bold uppercase text-slate-400">Orders</p>
+              <p id="stat-total-orders" class="text-base font-extrabold text-slate-900">0</p>
+            </div>
+            <div class="bg-emerald-50 rounded-2xl p-2.5 text-center border border-emerald-100">
+              <p class="text-[9px] font-bold uppercase text-emerald-600">Paid</p>
+              <p id="stat-paid-orders" class="text-base font-extrabold text-emerald-700">0</p>
+            </div>
+            <div class="bg-amber-50 rounded-2xl p-2.5 text-center border border-amber-100">
+              <p class="text-[9px] font-bold uppercase text-amber-600">Drafts</p>
+              <p id="stat-draft-orders" class="text-base font-extrabold text-amber-700">0</p>
+            </div>
+            <div class="bg-indigo-50 rounded-2xl p-2.5 text-center border border-indigo-100">
+              <p class="text-[9px] font-bold uppercase text-indigo-600">Revenue</p>
+              <p id="stat-revenue" class="text-sm font-extrabold text-indigo-700">₹0</p>
+            </div>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="setAdminOrderFilter('All')" id="filter-ord-All" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white">All</button>
+            <button onclick="setAdminOrderFilter('Paid')" id="filter-ord-Paid" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">Paid</button>
+            <button onclick="setAdminOrderFilter('Draft')" id="filter-ord-Draft" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">Drafts</button>
+            <button onclick="setAdminOrderFilter('CustomerWise')" id="filter-ord-CustomerWise" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200">👥 Customer-Wise</button>
+          </div>
+
+          <div id="admin-orders-list" class="space-y-3"></div>
+          <div id="admin-customer-summary-list" class="hidden space-y-3"></div>
+        </div>
+
+        <!-- ADMIN TAB 2: MANAGE FRAMES & SIZES -->
+        <div id="admin-view-frames" class="hidden space-y-4 fade-in">
+          <!-- Sub-tabs -->
+          <div class="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
+            <button onclick="switchAdminFramesSubTab('types')" id="subtab-frames-types" class="py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm">Frame Types</button>
+            <button onclick="switchAdminFramesSubTab('sizes')" id="subtab-frames-sizes" class="py-2 rounded-xl text-xs font-bold text-slate-600">Sizes &amp; Pricing</button>
+          </div>
+
+          <!-- SUB-TAB A: FRAME TYPES -->
+          <div id="admin-subview-types" class="space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 id="frame-form-title" class="text-sm font-extrabold text-slate-900">Add / Edit Frame Type</h3>
+                <button id="btn-cancel-frame-edit" onclick="resetAdminFrameForm()" class="hidden text-xs font-bold text-rose-600">Cancel Edit</button>
+              </div>
+              <input id="admin-frame-edit-id" type="hidden" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Frame Name</label>
+                  <input id="admin-frame-name" type="text" placeholder="e.g. Royal Gold" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
+                  <select id="admin-frame-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white outline-none focus:border-indigo-500">
+                    <option value="Classic">Classic</option>
+                    <option value="Festive">Festive</option>
+                    <option value="Romantic">Romantic</option>
+                    <option value="Polaroid">Polaroid</option>
+                    <option value="Custom">Custom</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Border Color</label>
+                  <input id="admin-frame-border" type="color" value="#b45309" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accent Color</label>
+                  <input id="admin-frame-accent" type="color" value="#fde68a" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Upload Transparent PNG Overlay <span class="text-slate-400">(Optional)</span></label>
+                <input id="admin-frame-file" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Or External Frame Image URL <span class="text-slate-400">(CORS-enabled host)</span></label>
+                <input id="admin-frame-url" type="url" placeholder="https://example.com/frame.png" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+              <div class="flex gap-2">
+                <button onclick="saveAdminFrame()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Save Frame</button>
+                <button onclick="resetDefaultFrames()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Reset 12 Defaults</button>
+              </div>
+            </div>
+
+            <div id="admin-frame-categories" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+            <div id="admin-frames-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- SUB-TAB B: SIZES & PRICING -->
+          <div id="admin-subview-sizes" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 id="size-form-title" class="text-sm font-extrabold text-slate-900">Add / Edit Frame Size</h3>
+                <button id="btn-cancel-size-edit" onclick="resetAdminSizeForm()" class="hidden text-xs font-bold text-rose-600">Cancel Edit</button>
+              </div>
+              <input id="admin-size-edit-id" type="hidden" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Size Name</label>
+                  <input id="admin-size-name" type="text" placeholder="e.g. Classic Portrait" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fixed Price (₹)</label>
+                  <input id="admin-size-price" type="number" min="0" placeholder="499" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Width (Inches)</label>
+                  <input id="admin-size-width" type="number" step="0.5" min="2" placeholder="8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Height (Inches)</label>
+                  <input id="admin-size-height" type="number" step="0.5" min="2" placeholder="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sample Size Image <span class="text-slate-400">(Optional)</span></label>
+                <input id="admin-size-sample" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              </div>
+              <button onclick="saveAdminSize()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Save Frame Size</button>
+            </div>
+
+            <div id="admin-sizes-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN TAB 3: STORE SETTINGS -->
+        <div id="admin-view-settings" class="hidden space-y-4 fade-in">
+
+          <!-- Branding & Typography -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800">Branding &amp; Message Font</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Brand Name</label>
+              <input id="set-brand-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Brand Logo</label>
+              <div class="flex items-center gap-2">
+                <input id="set-brand-logo-file" type="file" accept="image/*" onchange="handleBrandLogoUpload(event)" class="flex-1 text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+                <button type="button" onclick="removeBrandLogo()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Remove</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Custom Message Font</label>
+              <select id="set-message-font" onchange="updateFontSamplePreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-indigo-500">
+                <option value="'Playfair Display', serif">Playfair Display (Elegant Serif)</option>
+                <option value="'Dancing Script', cursive">Dancing Script (Handwritten)</option>
+                <option value="'Pacifico', cursive">Pacifico (Playful Script)</option>
+                <option value="'Poppins', sans-serif">Poppins (Modern Clean)</option>
+                <option value="'Lora', serif">Lora (Classic Editorial)</option>
+                <option value="'Roboto Mono', monospace">Roboto Mono (Typewriter)</option>
+                <option value="Georgia, serif">Georgia (Timeless)</option>
+              </select>
+              <!-- Admin-Only Custom Message Font Size Control -->
+              <div class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="set-message-fontsize" class="text-[11px] font-bold text-slate-600">Custom Message Font Size</label>
+                  <span id="admin-fontsize-display" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">24px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="stepAdminFontSize(-2)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 transition">A-</button>
+                  <input id="set-message-fontsize" type="range" min="14" max="40" step="1" value="24" oninput="updateFontSamplePreview()" class="flex-1 accent-indigo-600 cursor-pointer" />
+                  <button type="button" onclick="stepAdminFontSize(2)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 transition">A+</button>
+                </div>
+              </div>
+              <div id="font-sample-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-700">
+                "Wishing you endless joy &amp; love!"
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Order Features (Voice Toggle) -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+            <h3 class="text-sm font-extrabold text-slate-800">Customer Order Features</h3>
+            <label class="flex items-center justify-between gap-3 cursor-pointer py-1">
+              <div>
+                <p class="text-xs font-bold text-slate-800">Voice Record Note &amp; Frame QR</p>
+                <p class="text-[11px] text-slate-500">Enable or disable 10s voice recording &amp; scannable QR code on frames.</p>
+              </div>
+              <input id="set-enable-voice-note" type="checkbox" onchange="quickToggleVoiceNote()" class="w-5 h-5 accent-indigo-600 rounded" />
+            </label>
+          </div>
+
+          <!-- Payment, WhatsApp, Courier & Referral -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800">Store, Payment &amp; Courier Charges</h3>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Care WhatsApp No (10 Digits)</label>
+              <input id="set-whatsapp" type="tel" inputmode="numeric" maxlength="10" oninput="enforceTenDigits(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Payment UPI ID</label>
+              <input id="set-upi-id" type="text" placeholder="yourstore@upi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store Home State</label>
+                <input id="set-store-state" type="text" placeholder="e.g. Tamil Nadu" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store Home Country</label>
+                <input id="set-store-country" type="text" placeholder="India" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <p class="text-[10px] text-slate-400 -mt-1">Deliveries outside your Store Home State/Country automatically apply Other State or International charges.</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Local (₹)</label>
+                <input id="set-courier-local" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Other State (₹)</label>
+                <input id="set-courier-state" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intl. (₹)</label>
+                <input id="set-courier-intl" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Referral Reward Points (per Paid Order)</label>
+              <input id="set-referral-points" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Public Website URL (for Scannable QR Codes)</label>
+              <input id="set-public-url" type="url" placeholder="https://yourstore.netlify.app/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Google Sheets Database (Code.js) -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">Google Sheet Database (Code.js)</h3>
+              <span id="gas-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              Deploy <code class="bg-slate-100 px-1 rounded">Code.js</code> in Google Apps Script as a Web App (Access: Anyone) and paste the Web App URL below.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
+              <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-test-gas" type="button" onclick="testGasConnection()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Test Connection</button>
+              <button id="btn-sync-gas" type="button" onclick="pushAllToGoogleSheet()" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">Sync Now ☁️</button>
+            </div>
+          </div>
+
+          <!-- Real Email OTP (EmailJS) -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-800">Real Email OTP (EmailJS)</h3>
+              <span id="emailjs-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Demo Mode</span>
+            </div>
+            <div class="space-y-2">
+              <input id="set-emailjs-public-key" type="text" placeholder="EmailJS Public Key" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              <input id="set-emailjs-service-id" type="text" placeholder="EmailJS Service ID (e.g. service_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              <input id="set-emailjs-template-id" type="text" placeholder="EmailJS Template ID (e.g. template_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex gap-2">
+              <input id="test-otp-email" type="email" placeholder="Your email for test OTP" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              <button id="btn-test-emailjs" type="button" onclick="sendTestEmailJS()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">Send Test OTP</button>
+            </div>
+          </div>
+
+          <!-- Terms & Conditions -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-slate-800">Terms &amp; Conditions</h3>
+            <textarea id="set-terms-text" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
+            <input type="file" accept=".txt" onchange="handleTermsFileUpload(event)" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-bold" />
+          </div>
+
+          <button id="btn-save-settings" onclick="saveAdminSettings()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-lg shadow-indigo-200 transition">
+            Save All Store Settings
+          </button>
+
+          <!-- Change Admin Password -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-slate-800">Change Admin Password</h3>
+            <input id="admin-old-pass" type="password" placeholder="Current Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+            <input id="admin-new-pass" type="password" placeholder="New Password (min 4 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+            <button onclick="changeAdminPassword()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Update Password</button>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== MODAL: ADMIN LOGIN ==================== -->
+    <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-4 fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">Admin Login</h3>
+          <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-500">Enter your store admin password to manage orders, frames, sizes, and settings.</p>
+        <input id="admin-password-input" type="password" placeholder="Admin Password" onkeydown="if(event.key==='Enter') loginAsAdmin()" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
+        <button onclick="loginAsAdmin()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">Login to Admin</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: PAYMENT ==================== -->
+    <div id="modal-payment" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">Complete Payment</h3>
+          <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+        </div>
+
+        <div class="bg-indigo-50 rounded-2xl p-3.5 text-center space-y-0.5">
+          <p class="text-[11px] font-semibold text-indigo-600">Total Amount Payable</p>
+          <p id="pay-modal-amount" class="text-3xl font-extrabold text-indigo-900">₹0</p>
+          <p id="pay-modal-order-num" class="text-[11px] text-indigo-700 font-bold"></p>
+        </div>
+
+        <!-- Scannable UPI Payment QR Code -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-center space-y-2">
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Scan &amp; Pay via UPI QR</p>
+          <canvas id="pay-upi-qr-canvas" width="180" height="180" class="mx-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm"></canvas>
+          <div class="flex items-center justify-center gap-2">
+            <span class="text-[10px] text-slate-500">GPay • PhonePe • Paytm • BHIM</span>
+            <button type="button" onclick="downloadPaymentQr()" class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-indigo-600 hover:bg-indigo-50">⬇️ Save QR</button>
+          </div>
+        </div>
+
+        <!-- Direct Mobile Payment App Launchers -->
+        <div class="space-y-2">
+          <button type="button" onclick="launchUpiApp('upi')" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
+            <span>📲</span> Open Payment App (UPI)
+          </button>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="launchUpiApp('gpay')" class="py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 border border-slate-200 text-slate-800 text-[11px] font-extrabold transition">GPay</button>
+            <button type="button" onclick="launchUpiApp('phonepe')" class="py-2 rounded-xl bg-slate-100 hover:bg-purple-50 border border-slate-200 text-purple-800 text-[11px] font-extrabold transition">PhonePe</button>
+            <button type="button" onclick="launchUpiApp('paytm')" class="py-2 rounded-xl bg-slate-100 hover:bg-sky-50 border border-slate-200 text-sky-800 text-[11px] font-extrabold transition">Paytm</button>
+          </div>
+        </div>
+
+        <!-- Admin UPI ID Box -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase text-slate-400">UPI ID</p>
+            <p id="pay-upi-id-display" class="text-xs font-extrabold text-slate-900 truncate"></p>
+          </div>
+          <button type="button" onclick="copyUpiId()" class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold">Copy UPI</button>
+        </div>
+
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-bold text-slate-600">Payment Method Used</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectPaymentMethod('UPI')" id="pay-method-UPI" class="py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold">UPI</button>
+            <button type="button" onclick="selectPaymentMethod('Card')" id="pay-method-Card" class="py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold">Card</button>
+            <button type="button" onclick="selectPaymentMethod('NetBanking')" id="pay-method-NetBanking" class="py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold">NetBank</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="confirmPayment()" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg shadow-emerald-200 transition">
+          I Have Paid — Confirm Order ✓
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: GREETINGS / THANK YOU ==================== -->
+    <div id="modal-greetings" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm p-6 text-center shadow-2xl space-y-4 fade-in">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">🎉</div>
+        <h3 class="text-xl font-extrabold text-slate-900">Thank You for Your Order!</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Your custom frame order <strong id="greet-order-num" class="text-indigo-700"></strong> has been confirmed with <strong class="brand-name-text">FrameCraft Studio</strong>. We are crafting your memories with love!
+        </p>
+        <button onclick="closeGreetingsModal()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">
+          View My Orders
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: TERMS & CONDITIONS ==================== -->
+    <div id="modal-terms" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl space-y-3 max-h-[80vh] flex flex-col fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-slate-900">Terms &amp; Conditions</h3>
+          <button onclick="closeTermsModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+        </div>
+        <div id="terms-modal-content" class="text-xs text-slate-600 leading-relaxed whitespace-pre-line overflow-y-auto pr-1 flex-1"></div>
+        <button onclick="closeTermsModal()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Close</button>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: MOBILE QR MEMORY PLAYER ==================== -->
+    <div id="modal-memory-player" class="hidden fixed inset-0 z-[60] bg-slate-950 text-white flex flex-col overflow-y-auto">
+      <div class="p-4 flex items-center justify-between border-b border-slate-800 sticky top-0 bg-slate-950/95 backdrop-blur z-10">
+        <div>
+          <p class="brand-name-text text-xs font-extrabold text-indigo-400">FrameCraft Studio</p>
+          <p id="mem-order-label" class="text-sm font-bold text-white">Memory Player</p>
+        </div>
+        <button onclick="closeMemoryView()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">Close ✕</button>
+      </div>
+      <div class="p-4 space-y-4 max-w-md mx-auto w-full flex-1">
+        <!-- Framed Photo -->
+        <div class="bg-slate-900 rounded-3xl p-3 border border-slate-800">
+          <img id="mem-photo" src="" alt="Framed Memory" class="w-full rounded-2xl object-contain max-h-80 mx-auto" />
+        </div>
+
+        <!-- Custom Message -->
+        <div id="mem-text-card" class="hidden bg-slate-900 rounded-2xl p-4 border border-slate-800 text-center">
+          <p id="mem-custom-text" class="text-base text-amber-200"></p>
+        </div>
+
+        <!-- One-Tap Play Button for Mobile -->
+        <button id="mem-play-both-btn" onclick="playMemoryMediaTogether()" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-extrabold shadow-lg flex items-center justify-center gap-2">
+          <span>▶️</span> <span id="mem-play-both-label">Play Audio &amp; Video Together</span>
+        </button>
+
+        <!-- 10s Video Player -->
+        <div id="mem-video-card" class="hidden bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-indigo-300">🎬 10s Animated Video Memory</span>
+            <span id="mem-video-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300">Includes Voice Audio</span>
+          </div>
+          <video id="mem-video-player" controls playsinline class="w-full rounded-xl bg-black max-h-72"></video>
+        </div>
+
+        <!-- Voice Recording Player -->
+        <div id="mem-audio-card" class="hidden bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
+          <p class="text-xs font-bold text-emerald-300">🎙️ Recorded Voice Message</p>
+          <audio id="mem-audio-player" controls class="w-full h-10"></audio>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
+  <script>
+    // ==================== STORAGE KEYS & DEFAULTS ====================
+    const STORAGE_KEYS = {
+      SETTINGS: 'fc_settings_v3',
+      FRAMES: 'fc_frames_v3',
+      SIZES: 'fc_sizes_v3',
+      CUSTOMERS: 'fc_customers_v3',
+      ORDERS: 'fc_orders_v3',
+      LAST_EMAIL: 'fc_last_email_v3'
+    };
+
+    const DEFAULT_SETTINGS = {
+      brandName: 'FrameCraft Studio',
+      brandLogo: '',
+      adminPassword: 'admin123',
+      messageFont: "'Playfair Display', serif",
+      messageFontSize: 24,
+      whatsappNumber: '9876543210',
+      upiId: 'framecraft@upi',
+      storeState: '',
+      storeCountry: 'India',
+      courierLocal: 50,
+      courierState: 120,
+      courierIntl: 650,
+      referralPoints: 50,
+      enableVoiceNote: true,
+      publicUrl: '',
+      // >>> PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL BELOW FOR ALL PHONES <<<
+      gasWebAppUrl: '',        // e.g. 'https://script.google.com/macros/s/AKfycb.../exec'
+      // >>> PASTE YOUR 3 EMAILJS KEYS BELOW SO REAL OTP WORKS ON ALL CUSTOMERS' PHONES <<<
+      emailjsPublicKey: '',    // e.g. 'aBcDeFgHiJkLmNoPq'
+      emailjsServiceId: '',    // e.g. 'service_123456'
+      emailjsTemplateId: '',   // e.g. 'template_789012'
+      termsText: '1. All custom photo frames are crafted to order and cannot be returned once printed.\n2. Please verify your uploaded photo, custom message, and shipping addresses before confirming payment.\n3. Courier charges depend on delivery location (Local, Other State, or International).\n4. Voice QR memories are playable on any smartphone camera.'
+    };
+
+    const DEFAULT_FRAMES = [
+      // Classic (3)
+      { id: 'cl-1', name: 'Royal Gold Ornate', category: 'Classic', borderColor: '#b45309', accentColor: '#fde68a', style: 'ornate' },
+      { id: 'cl-2', name: 'Vintage Teak Wood', category: 'Classic', borderColor: '#5c3a21', accentColor: '#d4a373', style: 'wood' },
+      { id: 'cl-3', name: 'Minimalist Matte Black', category: 'Classic', borderColor: '#111827', accentColor: '#e5e7eb', style: 'minimal' },
+      // Festive (3)
+      { id: 'fe-1', name: 'Diwali Marigold Gold', category: 'Festive', borderColor: '#d97706', accentColor: '#fef08a', style: 'festive' },
+      { id: 'fe-2', name: 'Crimson Celebration', category: 'Festive', borderColor: '#991b1b', accentColor: '#fcd34d', style: 'festive' },
+      { id: 'fe-3', name: 'Royal Peacock Emerald', category: 'Festive', borderColor: '#065f46', accentColor: '#6ee7b7', style: 'ornate' },
+      // Romantic (3)
+      { id: 'ro-1', name: 'Rose Gold Blush', category: 'Romantic', borderColor: '#be185d', accentColor: '#fbcfe8', style: 'romantic' },
+      { id: 'ro-2', name: 'Velvet Ruby Heart', category: 'Romantic', borderColor: '#881337', accentColor: '#fda4af', style: 'romantic' },
+      { id: 'ro-3', name: 'Pearl Ivory Wedding', category: 'Romantic', borderColor: '#78716c', accentColor: '#fafaf9', style: 'ornate' },
+      // Polaroid (3)
+      { id: 'po-1', name: 'Classic Retro Polaroid', category: 'Polaroid', borderColor: '#ffffff', accentColor: '#e2e8f0', style: 'polaroid' },
+      { id: 'po-2', name: 'Pastel Mint Instant', category: 'Polaroid', borderColor: '#d1fae5', accentColor: '#34d399', style: 'polaroid' },
+      { id: 'po-3', name: 'Midnight Gold Polaroid', category: 'Polaroid', borderColor: '#0f172a', accentColor: '#f59e0b', style: 'polaroid' }
+    ];
+
+    const DEFAULT_SIZES = [
+      { id: 'sz-1', name: 'Desk Mini', width: 5, height: 7, price: 299, sampleImage: '' },
+      { id: 'sz-2', name: 'Classic Portrait', width: 8, height: 10, price: 499, sampleImage: '' },
+      { id: 'sz-3', name: 'Square Gallery', width: 10, height: 10, price: 649, sampleImage: '' },
+      { id: 'sz-4', name: 'Wall Statement', width: 12, height: 18, price: 999, sampleImage: '' }
+    ];
+
+    // ==================== LOCAL STORAGE HELPERS ====================
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+      } catch {
+        return JSON.parse(JSON.stringify(fallback));
+      }
+    }
+    function saveJSON(key, data) {
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+      } catch {
+        showToast('Device storage is full. Sync to Google Sheet or remove large uploads.', 'warning');
+      }
+    }
+
+    // ==================== INDEXEDDB FOR 10S QR VIDEOS ====================
+    function openVideoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('FrameCraftVideoDB', 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains('videos')) {
+            req.result.createObjectStore('videos');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveOrderVideo(orderId, blob) {
+      try {
+        const db = await openVideoDB();
+        const tx = db.transaction('videos', 'readwrite');
+        tx.objectStore('videos').put(blob, orderId);
+      } catch {}
+    }
+    async function getOrderVideo(orderId) {
+      try {
+        const db = await openVideoDB();
+        return await new Promise((resolve) => {
+          const req = db.transaction('videos', 'readonly').objectStore('videos').get(orderId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    // ==================== APPLICATION STATE ====================
+    const state = {
+      settings: { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_KEYS.SETTINGS, {}) },
+      frames: loadJSON(STORAGE_KEYS.FRAMES, DEFAULT_FRAMES),
+      sizes: loadJSON(STORAGE_KEYS.SIZES, DEFAULT_SIZES),
+      customers: loadJSON(STORAGE_KEYS.CUSTOMERS, {}),
+      orders: loadJSON(STORAGE_KEYS.ORDERS, []),
+
+      currentRole: null,
+      currentCustomerEmail: null,
+      pendingOtp: null,
+      pendingLoginEmail: '',
+      pendingLoginRef: '',
+
+      // Order Editor State
+      editingOrderId: null,
+      draftOrderNumber: null,
+      uploadedPhotoData: '',
+      uploadedPhotoImg: null,
+      selectedFrameId: null,
+      selectedSizeId: null,
+      custFrameCategory: 'All',
+      customMessage: '',
+
+      // Voice & 10s QR Video State
+      audioData: '',
+      videoBlob: null,
+      videoHasBakedAudio: false,
+      mediaRecorder: null,
+      audioChunks: [],
+      recordTimerInterval: null,
+      recordSeconds: 0,
+
+      // Payment Modal State
+      pendingPaymentOrderId: null,
+      selectedPaymentMethod: 'UPI',
+
+      // Admin UI State
+      adminOrderFilter: 'All',
+      adminFrameCategory: 'All',
+      frameImageCache: {}
+    };
+
+    if (!state.frames.length) state.frames = JSON.parse(JSON.stringify(DEFAULT_FRAMES));
+    if (!state.sizes.length) state.sizes = JSON.parse(JSON.stringify(DEFAULT_SIZES));
+    state.selectedFrameId = state.frames[0].id;
+    state.selectedSizeId = state.sizes[0].id;
+
+    // ==================== UTILITIES & TOAST ====================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-2xl text-xs font-bold shadow-xl pointer-events-auto fade-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function enforceTenDigits(inputEl) {
+      inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 10);
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copied!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch {
+        showToast('Could not copy automatically.', 'warning');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function generateOrderNumber() {
+      return 'FC' + Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function generateReferralCode(email) {
+      const prefix = (email.replace(/[^a-zA-Z]/g, '').slice(0, 2) || 'FC').toUpperCase();
+      return prefix + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    function getMemoryShareUrl(orderNumber) {
+      let base = (state.settings.publicUrl || '').trim();
+      if (!base) {
+        base = window.location.href.split('?')[0].split('#')[0];
+      }
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}memory=${encodeURIComponent(orderNumber)}`;
+    }
+
+    // ==================== BRANDING & SETTINGS APPLICATION ====================
+    function applyBrandingAndSettings() {
+      const s = state.settings;
+      document.title = `${s.brandName || 'FrameCraft Studio'} — Mobile Order App`;
+      document.querySelectorAll('.brand-name-text').forEach((el) => {
+        el.textContent = s.brandName || 'FrameCraft Studio';
+      });
+
+      const initials = (s.brandName || 'FC').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'FC';
+      document.querySelectorAll('.brand-logo-slot').forEach((slot) => {
+        if (s.brandLogo) {
+          slot.innerHTML = `<img src="${s.brandLogo}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span>${initials}</span>'" />`;
+        } else {
+          slot.innerHTML = `<span>${initials}</span>`;
+        }
+      });
+
+      const waClean = String(s.whatsappNumber || '9876543210').replace(/\D/g, '').slice(-10);
+      document.querySelectorAll('.care-whatsapp-display').forEach((el) => {
+        el.textContent = `+91 ${waClean}`;
+      });
+
+      // Voice Note Enable/Disable toggle
+      const voiceSection = document.getElementById('step-voice-section');
+      const addrHeading = document.getElementById('step-address-heading');
+      const voiceEnabled = s.enableVoiceNote !== false;
+      if (voiceSection) voiceSection.classList.toggle('hidden', !voiceEnabled);
+      if (addrHeading) addrHeading.textContent = voiceEnabled ? '6. Shipping Addresses' : '5. Shipping Addresses';
+      if (!voiceEnabled) {
+        document.getElementById('qr-status-bar')?.classList.add('hidden');
+      }
+
+      // Sync Admin Settings form fields
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      setVal('set-brand-name', s.brandName || 'FrameCraft Studio');
+      setVal('set-message-font', s.messageFont || "'Playfair Display', serif");
+      setVal('set-message-fontsize', s.messageFontSize ?? 24);
+      setVal('set-whatsapp', waClean);
+      setVal('set-upi-id', s.upiId || 'framecraft@upi');
+      setVal('set-store-state', s.storeState || '');
+      setVal('set-store-country', s.storeCountry || 'India');
+      setVal('set-courier-local', s.courierLocal ?? 50);
+      setVal('set-courier-state', s.courierState ?? 120);
+      setVal('set-courier-intl', s.courierIntl ?? 650);
+      setVal('set-referral-points', s.referralPoints ?? 50);
+      setVal('set-public-url', s.publicUrl || '');
+      setVal('set-gas-url', s.gasWebAppUrl || '');
+      setVal('set-emailjs-public-key', s.emailjsPublicKey || '');
+      setVal('set-emailjs-service-id', s.emailjsServiceId || '');
+      setVal('set-emailjs-template-id', s.emailjsTemplateId || '');
+      setVal('set-terms-text', s.termsText || DEFAULT_SETTINGS.termsText);
+
+      const voiceChk = document.getElementById('set-enable-voice-note');
+      if (voiceChk) voiceChk.checked = voiceEnabled;
+
+      const gasBadge = document.getElementById('gas-status-badge');
+      if (gasBadge) {
+        const hasGas = !!(s.gasWebAppUrl && s.gasWebAppUrl.startsWith('http'));
+        gasBadge.textContent = hasGas ? 'Cloud Sheet Linked ✓' : 'Local Only';
+        gasBadge.className = hasGas
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+
+      const ejsBadge = document.getElementById('emailjs-status-badge');
+      if (ejsBadge) {
+        const hasEjs = !!(s.emailjsPublicKey && s.emailjsServiceId && s.emailjsTemplateId);
+        ejsBadge.textContent = hasEjs ? 'Live Email OTP ✓' : 'Demo Mode';
+        ejsBadge.className = hasEjs
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+      }
+
+      const refPerOrd = document.getElementById('refer-points-per-order');
+      if (refPerOrd) refPerOrd.textContent = s.referralPoints ?? 50;
+
+      updateFontSamplePreview();
+    }
+
+    function updateFontSamplePreview() {
+      const sel = document.getElementById('set-message-font');
+      const sizeInput = document.getElementById('set-message-fontsize');
+      const sizeBadge = document.getElementById('admin-fontsize-display');
+      const box = document.getElementById('font-sample-preview');
+      const fontSize = Math.max(14, Math.min(40, Number(sizeInput ? sizeInput.value : (state.settings.messageFontSize ?? 24))));
+      if (sizeBadge) sizeBadge.textContent = `${fontSize}px`;
+      if (sel && box) {
+        box.style.fontFamily = sel.value;
+        box.style.fontSize = `${fontSize}px`;
+      }
+    }
+
+    function stepAdminFontSize(delta) {
+      const slider = document.getElementById('set-message-fontsize');
+      if (!slider) return;
+      const next = Math.max(14, Math.min(40, Number(slider.value || 24) + delta));
+      slider.value = next;
+      updateFontSamplePreview();
+    }
+
+    function openWhatsAppCare() {
+      const num = String(state.settings.whatsappNumber || '9876543210').replace(/\D/g, '').slice(-10);
+      const text = encodeURIComponent(`Hi ${state.settings.brandName}, I need assistance with my frame order.`);
+      window.open(`https://wa.me/91${num}?text=${text}`, '_blank');
+    }
+
+    function openTermsModal() {
+      document.getElementById('terms-modal-content').textContent = state.settings.termsText || DEFAULT_SETTINGS.termsText;
+      document.getElementById('modal-terms').classList.remove('hidden');
+    }
+    function closeTermsModal() {
+      document.getElementById('modal-terms').classList.add('hidden');
+    }
+
+    // ==================== AUTH: CUSTOMER EMAIL + OTP ====================
+    function refreshSavedEmailBanner() {
+      const savedEmail = localStorage.getItem(STORAGE_KEYS.LAST_EMAIL);
+      const banner = document.getElementById('welcome-back-banner');
+      if (savedEmail) {
+        const cust = state.customers[savedEmail];
+        document.getElementById('welcome-back-name').textContent = (cust && cust.senderName) ? cust.senderName : 'Valued Customer';
+        document.getElementById('welcome-back-email').textContent = savedEmail;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function useSavedEmail() {
+      const savedEmail = localStorage.getItem(STORAGE_KEYS.LAST_EMAIL);
+      if (savedEmail) {
+        document.getElementById('cust-login-email').value = savedEmail;
+        sendCustomerOTP();
+      }
+    }
+
+    async function sendCustomerOTP() {
+      const email = document.getElementById('cust-login-email').value.trim().toLowerCase();
+      const refCode = document.getElementById('cust-login-ref').value.trim().toUpperCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Please enter a valid email address.', 'error');
+        return;
+      }
+
+      // Returning customer (already verified once) — log in directly without OTP
+      if (state.customers[email]) {
+        localStorage.setItem(STORAGE_KEYS.LAST_EMAIL, email);
+        state.currentRole = 'customer';
+        state.currentCustomerEmail = email;
+        state.pendingOtp = null;
+        openCustomerPortal();
+        const custName = state.customers[email].senderName;
+        showToast(custName ? `Welcome back, ${custName}!` : 'Welcome back! Logged in without OTP.', 'success');
+        return;
+      }
+
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      state.pendingOtp = otp;
+      state.pendingLoginEmail = email;
+      state.pendingLoginRef = refCode;
+
+      const s = state.settings;
+      const hasEmailJS = !!(s.emailjsPublicKey && s.emailjsServiceId && s.emailjsTemplateId && window.emailjs);
+      const btn = document.getElementById('btn-send-otp');
+      btn.disabled = true;
+      btn.textContent = hasEmailJS ? 'Sending OTP Email...' : 'Generating OTP...';
+
+      const demoBox = document.getElementById('demo-otp-box');
+
+      if (hasEmailJS) {
+        try {
+          emailjs.init({ publicKey: s.emailjsPublicKey });
+          const brand = s.brandName || 'FrameCraft Studio';
+          await emailjs.send(s.emailjsServiceId, s.emailjsTemplateId, {
+            to_email: email,
+            email: email,
+            user_email: email,
+            otp_code: otp,
+            passcode: otp,
+            otp: otp,
+            message: `Your 6-digit login OTP for ${brand} is: ${otp}`,
+            brand_name: brand
+          });
+          demoBox.classList.add('hidden');
+          showToast(`OTP sent to ${email}! Check your inbox.`, 'success');
+        } catch (err) {
+          showToast('EmailJS delivery failed. Check Admin EmailJS keys.', 'error');
+          btn.disabled = false;
+          btn.textContent = 'Continue';
+          return;
+        }
+      } else {
+        document.getElementById('demo-otp-value').textContent = otp;
+        demoBox.classList.remove('hidden');
+        showToast('Demo OTP generated (Configure EmailJS in Admin for live emails).', 'info');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Continue';
+      document.getElementById('otp-sent-to-label').textContent = `OTP sent to ${email}`;
+      document.getElementById('login-step-email').classList.add('hidden');
+      document.getElementById('login-step-otp').classList.remove('hidden');
+      document.getElementById('cust-otp-input').value = '';
+      document.getElementById('cust-otp-input').focus();
+    }
+
+    function autofillDemoOTP() {
+      if (state.pendingOtp) {
+        document.getElementById('cust-otp-input').value = state.pendingOtp;
+      }
+    }
+
+    function resetLoginToEmail() {
+      document.getElementById('login-step-otp').classList.add('hidden');
+      document.getElementById('login-step-email').classList.remove('hidden');
+    }
+
+    function verifyCustomerOTP() {
+      const entered = document.getElementById('cust-otp-input').value.trim();
+      if (!entered || entered !== state.pendingOtp) {
+        showToast('Invalid OTP. Please try again.', 'error');
+        return;
+      }
+
+      const email = state.pendingLoginEmail;
+      localStorage.setItem(STORAGE_KEYS.LAST_EMAIL, email);
+
+      if (!state.customers[email]) {
+        state.customers[email] = {
+          email,
+          senderName: '',
+          referralCode: generateReferralCode(email),
+          points: 0,
+          referredBy: state.pendingLoginRef || '',
+          createdAt: Date.now()
+        };
+        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+        syncCustomerToGas(state.customers[email]);
+      }
+
+      state.currentRole = 'customer';
+      state.currentCustomerEmail = email;
+      state.pendingOtp = null;
+
+      openCustomerPortal();
+      showToast('Logged in successfully!', 'success');
+    }
+
+    function openCustomerPortal() {
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('screen-admin').classList.add('hidden');
+      document.getElementById('screen-customer').classList.remove('hidden');
+
+      const cust = state.customers[state.currentCustomerEmail];
+      const displayName = (cust && cust.senderName) ? `Welcome Back, ${cust.senderName}` : state.currentCustomerEmail;
+      document.getElementById('cust-header-welcome').textContent = displayName;
+
+      // Pre-fill sender name if known
+      if (cust && cust.senderName && !document.getElementById('from-name').value) {
+        document.getElementById('from-name').value = cust.senderName;
+      }
+
+      switchCustomerTab('create');
+      renderFrameGallery();
+      renderSizeGallery();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+      renderReferTab();
+    }
+
+    // ==================== AUTH: ADMIN LOGIN ====================
+    function openAdminLoginModal() {
+      document.getElementById('admin-password-input').value = '';
+      document.getElementById('modal-admin-login').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+    }
+    function closeAdminLoginModal() {
+      document.getElementById('modal-admin-login').classList.add('hidden');
+    }
+    function loginAsAdmin() {
+      const pass = document.getElementById('admin-password-input').value;
+      if (pass !== state.settings.adminPassword) {
+        showToast('Incorrect admin password.', 'error');
+        return;
+      }
+      closeAdminLoginModal();
+      state.currentRole = 'admin';
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('screen-customer').classList.add('hidden');
+      document.getElementById('screen-admin').classList.remove('hidden');
+      switchAdminTab('orders');
+      showToast('Welcome to Admin Dashboard', 'success');
+    }
+
+    function logout() {
+      state.currentRole = null;
+      state.currentCustomerEmail = null;
+      document.getElementById('screen-customer').classList.add('hidden');
+      document.getElementById('screen-admin').classList.add('hidden');
+      document.getElementById('screen-login').classList.remove('hidden');
+      resetLoginToEmail();
+      refreshSavedEmailBanner();
+      showToast('Logged out.', 'info');
+    }
+
+    // ==================== CUSTOMER TABS ====================
+    function switchCustomerTab(tab) {
+      ['create', 'orders', 'refer'].forEach((t) => {
+        document.getElementById(`cust-view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`cust-tab-${t}`).className = t === tab
+          ? 'py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
+      });
+      if (tab === 'orders') renderCustomerOrders();
+      if (tab === 'refer') renderReferTab();
+    }
+
+    // ==================== CUSTOMER: PHOTO, FRAMES & SIZES ====================
+    function handleCustomerPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          // Resize photo neatly for smooth mobile performance & storage
+          const maxDim = 900;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            const r = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * r);
+            h = Math.round(h * r);
+          }
+          const tmp = document.createElement('canvas');
+          tmp.width = w; tmp.height = h;
+          tmp.getContext('2d').drawImage(img, 0, 0, w, h);
+          const compressed = tmp.toDataURL('image/jpeg', 0.85);
+          const finalImg = new Image();
+          finalImg.onload = () => {
+            state.uploadedPhotoData = compressed;
+            state.uploadedPhotoImg = finalImg;
+            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+            renderPreviewCanvas();
+            if (state.audioData && state.settings.enableVoiceNote !== false) {
+              generateHidden10sVideo();
+            }
+          };
+          finalImg.src = compressed;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setCustomerFrameCategory(cat) {
+      state.custFrameCategory = cat;
+      renderFrameGallery();
+    }
+
+    function selectFrame(frameId) {
+      state.selectedFrameId = frameId;
+      renderFrameGallery();
+      renderPreviewCanvas();
+      if (state.audioData && state.settings.enableVoiceNote !== false) {
+        generateHidden10sVideo();
+      }
+    }
+
+    function renderFrameGallery() {
+      const cats = ['All', 'Classic', 'Festive', 'Romantic', 'Polaroid', 'Custom'];
+      const catBar = document.getElementById('cust-frame-categories');
+      catBar.innerHTML = cats.map((c) => {
+        const count = c === 'All' ? state.frames.length : state.frames.filter((f) => (f.category || 'Custom') === c).length;
+        if (c === 'Custom' && count === 0) return '';
+        const active = state.custFrameCategory === c;
+        return `<button onclick="setCustomerFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${c} (${count})</button>`;
+      }).join('');
+
+      const list = state.custFrameCategory === 'All'
+        ? state.frames
+        : state.frames.filter((f) => (f.category || 'Custom') === state.custFrameCategory);
+
+      const selectedFrame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
+      if (selectedFrame) {
+        state.selectedFrameId = selectedFrame.id;
+        document.getElementById('selected-frame-label').textContent = `${selectedFrame.name} (${selectedFrame.category})`;
+      }
+
+      const gallery = document.getElementById('cust-frame-gallery');
+      gallery.innerHTML = list.map((f) => {
+        const isSel = f.id === state.selectedFrameId;
+        const swatch = f.imageData
+          ? `<img src="${f.imageData}" alt="${f.name}" class="w-full h-14 object-contain bg-slate-50 rounded-lg" />`
+          : `<div class="w-full h-14 rounded-lg flex items-center justify-center" style="background:${f.borderColor}; padding:5px;">
+               <div class="w-full h-full rounded border-2 bg-slate-100" style="border-color:${f.accentColor};"></div>
+             </div>`;
+        return `
+          <button type="button" onclick="selectFrame('${f.id}')" class="p-2 rounded-xl border-2 text-left transition ${isSel ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-100 bg-slate-50/50 hover:border-slate-200'}">
+            ${swatch}
+            <p class="text-[10px] font-extrabold text-slate-800 truncate mt-1.5">${f.name}</p>
+            <p class="text-[9px] font-semibold text-slate-400">${f.category || 'Custom'}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectSize(sizeId) {
+      state.selectedSizeId = sizeId;
+      renderSizeGallery();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+    }
+
+    function renderSizeGallery() {
+      const selectedSize = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
+      if (selectedSize) {
+        state.selectedSizeId = selectedSize.id;
+        document.getElementById('selected-size-label').textContent = `${selectedSize.width}×${selectedSize.height} in • ₹${selectedSize.price}`;
+        document.getElementById('preview-size-badge').textContent = `${selectedSize.width}×${selectedSize.height} in`;
+      }
+
+      const gallery = document.getElementById('cust-size-gallery');
+      gallery.innerHTML = state.sizes.map((s) => {
+        const isSel = s.id === state.selectedSizeId;
+        return `
+          <button type="button" onclick="selectSize('${s.id}')" class="p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition ${isSel ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-100 bg-slate-50/60 hover:border-slate-200'}">
+            ${s.sampleImage
+              ? `<img src="${s.sampleImage}" alt="${s.name}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" />`
+              : `<div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[10px] font-extrabold text-indigo-600 shrink-0">${s.width}×${s.height}</div>`
+            }
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
+              <p class="text-[10px] text-slate-500">${s.width}×${s.height} inches</p>
+              <p class="text-xs font-extrabold text-emerald-700 mt-0.5">₹${s.price}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function handleMessageInput() {
+      const val = document.getElementById('cust-message-input').value.slice(0, 200);
+      state.customMessage = val;
+      document.getElementById('text-char-counter').textContent = `${val.length} / 200`;
+      renderPreviewCanvas();
+    }
+
+    // ==================== CANVAS DRAWING ENGINE ====================
+    function drawCoverImage(ctx, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let current = '';
+      words.forEach((word) => {
+        const test = current ? `${current} ${word}` : word;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = test;
+        }
+      });
+      if (current) lines.push(current);
+      return lines.slice(0, 4);
+    }
+
+    function drawFrameQrBadge(ctx, canvasW, canvasH, orderNumber) {
+      if (!window.qrcode || !orderNumber) return;
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(getMemoryShareUrl(orderNumber));
+        qr.make();
+
+        const count = qr.getModuleCount();
+        const qrSize = Math.round(Math.min(canvasW, canvasH) * 0.145);
+        const pad = 8;
+        const labelH = 14;
+        const boxW = qrSize + pad * 2;
+        const boxH = qrSize + pad * 2 + labelH;
+        const bx = canvasW - boxW - 14;
+        const by = canvasH - boxH - 14;
+
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(0,0,0,0.25)';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        const cell = qrSize / count;
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(bx + pad + c * cell, by + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('SCAN ME', bx + boxW / 2, by + boxH - 5);
+        ctx.restore();
+      } catch {}
+    }
+
+    function renderPreviewCanvas(targetCanvas = null) {
+      const canvas = targetCanvas || document.getElementById('order-preview-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
+      const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
+
+      // Compute high-res canvas dimensions matching selected frame aspect ratio
+      const ratio = (size.width || 8) / (size.height || 10);
+      const baseH = 720;
+      const W = Math.max(480, Math.min(840, Math.round(baseH * ratio)));
+      const H = baseH;
+      canvas.width = W;
+      canvas.height = H;
+
+      const isPolaroid = frame.style === 'polaroid';
+      const borderT = isPolaroid ? 34 : 44;
+      const borderSide = isPolaroid ? 34 : 44;
+      const borderB = isPolaroid ? 155 : (state.customMessage.trim() ? 130 : 48);
+
+      // 1. Frame Outer Background
+      ctx.fillStyle = frame.borderColor || '#1e293b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle decorative texture/accents by frame style
+      ctx.strokeStyle = frame.accentColor || '#fde68a';
+      if (frame.style === 'ornate' || frame.style === 'festive') {
+        ctx.lineWidth = 4;
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(22, 22, W - 44, H - 44);
+        // Corner dots
+        [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([cx, cy]) => {
+          ctx.fillStyle = frame.accentColor || '#fde68a';
+          ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (frame.style === 'romantic') {
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 16, W - 32, H - 32);
+        ctx.fillStyle = frame.accentColor || '#fbcfe8';
+        ctx.font = '20px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('♥', 24, 30);
+        ctx.fillText('♥', W - 24, 30);
+      } else if (frame.style === 'wood') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 2;
+        for (let y = 6; y < H; y += 12) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        ctx.strokeStyle = frame.accentColor || '#d4a373';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(18, 18, W - 36, H - 36);
+      }
+
+      // 2. Photo Window
+      const px = borderSide;
+      const py = borderT;
+      const pw = W - borderSide * 2;
+      const ph = H - borderT - borderB;
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(px, py, pw, ph);
+
+      if (state.uploadedPhotoImg) {
+        drawCoverImage(ctx, state.uploadedPhotoImg, px, py, pw, ph);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload Your Photo', px + pw / 2, py + ph / 2 - 6);
+        ctx.font = '14px Inter, sans-serif';
+        ctx.fillText(`${size.width}×${size.height} in • ${frame.name}`, px + pw / 2, py + ph / 2 + 22);
+      }
+
+      // Inner photo bevel
+      ctx.strokeStyle = frame.accentColor || '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(px, py, pw, ph);
+
+      // 3. Optional Custom PNG / External URL Overlay
+      if (frame.imageData) {
+        const cached = state.frameImageCache[frame.imageData];
+        if (cached && cached.complete && cached.naturalWidth > 0) {
+          ctx.drawImage(cached, 0, 0, W, H);
+        } else if (!cached) {
+          const ov = new Image();
+          ov.crossOrigin = 'anonymous';
+          ov.onload = () => renderPreviewCanvas();
+          ov.src = frame.imageData;
+          state.frameImageCache[frame.imageData] = ov;
+        }
+      }
+
+      // 4. Custom Message Text (Adjusted width if QR is present)
+      const showQr = !!(state.audioData && state.settings.enableVoiceNote !== false);
+      if (state.customMessage.trim()) {
+        const fontSize = Math.max(14, Math.min(40, Number(state.settings.messageFontSize ?? 24)));
+        const lineHeight = Math.round(fontSize * 1.2);
+        const qrReserve = showQr ? Math.round(Math.min(W, H) * 0.18) + 20 : 0;
+        const textAreaW = W - borderSide * 2 - qrReserve;
+        const textCenterX = borderSide + textAreaW / 2;
+        const textStartY = py + ph + Math.max(26, Math.round(fontSize * 1.25));
+
+        ctx.fillStyle = isPolaroid && frame.borderColor !== '#0f172a' ? '#1e293b' : '#ffffff';
+        ctx.font = `600 ${fontSize}px ${state.settings.messageFont || "'Playfair Display', serif"}`;
+        ctx.textAlign = 'center';
+
+        const lines = wrapCanvasText(ctx, state.customMessage.trim(), textAreaW);
+        lines.forEach((line, idx) => {
+          ctx.fillText(line, textCenterX, textStartY + idx * lineHeight);
+        });
+      }
+
+      // 5. Scannable QR Code ONLY when Voice Audio is Captured
+      if (showQr) {
+        if (!state.draftOrderNumber) state.draftOrderNumber = generateOrderNumber();
+        drawFrameQrBadge(ctx, W, H, state.draftOrderNumber);
+      }
+    }
+
+    // ==================== VOICE RECORDING (MAX 10S) + HIDDEN 10S VIDEO ====================
+    async function startVoiceRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone recording requires HTTPS on mobile.', 'error');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioChunks = [];
+        state.recordSeconds = 0;
+        const recorder = new MediaRecorder(stream);
+        state.mediaRecorder = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) state.audioChunks.push(e.data);
+        };
+        recorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(state.audioChunks, { type: recorder.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            state.audioData = reader.result;
+            const audioEl = document.getElementById('cust-audio-preview');
+            audioEl.src = state.audioData;
+            audioEl.classList.remove('hidden');
+            document.getElementById('btn-delete-record').classList.remove('hidden');
+            if (!state.draftOrderNumber) state.draftOrderNumber = generateOrderNumber();
+            renderPreviewCanvas();
+            generateHidden10sVideo();
+            showToast('Voice recorded! QR code added to your frame.', 'success');
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        recorder.start();
+        document.getElementById('btn-start-record').classList.add('hidden');
+        document.getElementById('btn-stop-record').classList.remove('hidden');
+        document.getElementById('voice-timer').textContent = '00:00 / 00:10';
+
+        state.recordTimerInterval = setInterval(() => {
+          state.recordSeconds += 1;
+          const secStr = String(state.recordSeconds).padStart(2, '0');
+          document.getElementById('voice-timer').textContent = `00:${secStr} / 00:10`;
+          if (state.recordSeconds >= 10) {
+            stopVoiceRecording();
+          }
+        }, 1000);
+      } catch {
+        showToast('Microphone permission denied.', 'error');
+      }
+    }
+
+    function stopVoiceRecording() {
+      clearInterval(state.recordTimerInterval);
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+      document.getElementById('btn-stop-record').classList.add('hidden');
+      document.getElementById('btn-start-record').classList.remove('hidden');
+    }
+
+    function clearVoiceRecording() {
+      state.audioData = '';
+      state.videoBlob = null;
+      state.videoHasBakedAudio = false;
+      const audioEl = document.getElementById('cust-audio-preview');
+      audioEl.pause();
+      audioEl.src = '';
+      audioEl.classList.add('hidden');
+      document.getElementById('btn-delete-record').classList.add('hidden');
+      document.getElementById('voice-timer').textContent = '00:00 / 00:10';
+      document.getElementById('qr-status-bar').classList.add('hidden');
+      renderPreviewCanvas();
+      showToast('Voice recording & QR code removed.', 'info');
+    }
+
+    async function generateHidden10sVideo() {
+      const qrBar = document.getElementById('qr-status-bar');
+      const progEl = document.getElementById('qr-video-progress');
+      qrBar.classList.remove('hidden');
+      progEl.textContent = 'Preparing QR Memory...';
+
+      if (typeof MediaRecorder === 'undefined') {
+        progEl.textContent = 'QR Ready ✓';
+        return;
+      }
+
+      try {
+        const srcCanvas = document.getElementById('order-preview-canvas');
+        const vCanvas = document.createElement('canvas');
+        vCanvas.width = 480;
+        vCanvas.height = Math.round(480 * (srcCanvas.height / srcCanvas.width));
+        const vCtx = vCanvas.getContext('2d');
+
+        const snapshot = new Image();
+        snapshot.src = srcCanvas.toDataURL('image/jpeg', 0.9);
+        await new Promise((res) => { snapshot.onload = res; });
+
+        const canvasStream = vCanvas.captureStream(24);
+        let combinedStream = canvasStream;
+        let bakedAudio = false;
+        let audioCtx = null;
+
+        // Bake recorded audio into the 10-second video stream
+        if (state.audioData) {
+          try {
+            const resp = await fetch(state.audioData);
+            const arrBuf = await resp.arrayBuffer();
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const decoded = await audioCtx.decodeAudioData(arrBuf);
+            const dest = audioCtx.createMediaStreamDestination();
+            const srcNode = audioCtx.createBufferSource();
+            srcNode.buffer = decoded;
+            srcNode.connect(dest);
+            srcNode.start(0);
+            combinedStream = new MediaStream([
+              ...canvasStream.getVideoTracks(),
+              ...dest.stream.getAudioTracks()
+            ]);
+            bakedAudio = true;
+          } catch {}
+        }
+
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+          ? 'video/webm;codecs=vp8,opus'
+          : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+
+        const rec = mime ? new MediaRecorder(combinedStream, { mimeType: mime }) : new MediaRecorder(combinedStream);
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          state.videoBlob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+          state.videoHasBakedAudio = bakedAudio;
+          if (audioCtx) audioCtx.close().catch(() => {});
+          progEl.textContent = '10s QR Video Ready ✓';
+        };
+
+        rec.start();
+        const durationMs = 10000;
+        const startTime = performance.now();
+
+        function drawFrame(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / durationMs);
+          progEl.textContent = `Generating QR Video ${Math.round(t * 100)}%`;
+
+          // Smooth Ken Burns zoom
+          const scale = 1 + 0.08 * t;
+          const dw = vCanvas.width * scale;
+          const dh = vCanvas.height * scale;
+          vCtx.fillStyle = '#0f172a';
+          vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
+          vCtx.drawImage(snapshot, (vCanvas.width - dw) / 2, (vCanvas.height - dh) / 2, dw, dh);
+
+          // Subtle animated waveform bar at bottom
+          vCtx.fillStyle = 'rgba(255,255,255,0.65)';
+          for (let i = 0; i < 12; i++) {
+            const barH = 6 + Math.abs(Math.sin(t * 20 + i)) * 16;
+            vCtx.fillRect(16 + i * 8, vCanvas.height - barH - 12, 4, barH);
+          }
+
+          if (elapsed < durationMs) {
+            requestAnimationFrame(drawFrame);
+          } else if (rec.state !== 'inactive') {
+            rec.stop();
+          }
+        }
+        requestAnimationFrame(drawFrame);
+      } catch {
+        progEl.textContent = 'QR Ready ✓';
+      }
+    }
+
+    // ==================== ADDRESS SYNC & COURIER PRICING ====================
+    function toggleSameAsFrom() {
+      const checked = document.getElementById('same-as-from-checkbox').checked;
+      const fields = ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'];
+      fields.forEach((f) => {
+        const toEl = document.getElementById(`to-${f}`);
+        if (!toEl) return;
+        if (checked) {
+          toEl.value = document.getElementById(`from-${f}`).value;
+          toEl.readOnly = true;
+          toEl.classList.add('bg-slate-100', 'text-slate-500');
+        } else {
+          toEl.readOnly = false;
+          toEl.classList.remove('bg-slate-100', 'text-slate-500');
+        }
+      });
+      updatePriceBreakdown();
+    }
+
+    function syncSameAddressIfChecked() {
+      const cb = document.getElementById('same-as-from-checkbox');
+      if (cb && cb.checked) {
+        toggleSameAsFrom();
+      }
+    }
+
+    function normalizeLocation(str) {
+      return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function calculateCourierInfo() {
+      const fromState = normalizeLocation(document.getElementById('from-state')?.value);
+      const toState = normalizeLocation(document.getElementById('to-state')?.value);
+      const fromCountry = normalizeLocation(document.getElementById('from-country')?.value || 'India');
+      const toCountry = normalizeLocation(document.getElementById('to-country')?.value || 'India');
+
+      const storeState = normalizeLocation(state.settings.storeState);
+      const storeCountry = normalizeLocation(state.settings.storeCountry || 'India');
+
+      const refCountry = storeCountry || fromCountry || 'india';
+      const refState = storeState || fromState;
+
+      const localCharge = Number(state.settings.courierLocal ?? 50);
+      const stateCharge = Number(state.settings.courierState ?? 120);
+      const intlCharge = Number(state.settings.courierIntl ?? 650);
+
+      if (toCountry && refCountry && toCountry !== refCountry) {
+        return { zone: 'International', charge: intlCharge };
+      }
+      if (toState && refState && toState !== refState) {
+        return { zone: 'Other State', charge: stateCharge };
+      }
+      return { zone: 'Local', charge: localCharge };
+    }
+
+    function updatePriceBreakdown() {
+      const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
+      const sizePrice = Number(size ? size.price : 0);
+      const courier = calculateCourierInfo();
+      const total = sizePrice + courier.charge;
+
+      document.getElementById('sum-size-label').textContent = `Frame Size (${size.name} ${size.width}×${size.height} in)`;
+      document.getElementById('sum-size-price').textContent = `₹${sizePrice}`;
+      document.getElementById('sum-courier-label').textContent = `Courier Charges (${courier.zone})`;
+      document.getElementById('sum-courier-price').textContent = `₹${courier.charge}`;
+      document.getElementById('sum-total-price').textContent = `₹${total}`;
+    }
+
+    // ==================== SAVE DRAFT, PAYMENT & GREETINGS ====================
+    function collectOrderData(status) {
+      if (!state.uploadedPhotoData) {
+        showToast('Please upload a photo first.', 'error');
+        return null;
+      }
+
+      const readAddr = (p) => ({
+        name: document.getElementById(`${p}-name`).value.trim(),
+        phone: document.getElementById(`${p}-phone`).value.trim(),
+        address: document.getElementById(`${p}-address`).value.trim(),
+        city: document.getElementById(`${p}-city`).value.trim(),
+        pincode: document.getElementById(`${p}-pincode`).value.trim(),
+        state: document.getElementById(`${p}-state`).value.trim(),
+        country: document.getElementById(`${p}-country`).value.trim() || 'India'
+      });
+
+      const fromAddress = readAddr('from');
+      const toAddress = readAddr('to');
+
+      if (!fromAddress.name || fromAddress.phone.length !== 10 || !fromAddress.address || !fromAddress.city || !fromAddress.state) {
+        showToast('Please complete From Full Address with a 10-digit mobile number.', 'error');
+        return null;
+      }
+      if (!toAddress.name || toAddress.phone.length !== 10 || !toAddress.address || !toAddress.city || !toAddress.state) {
+        showToast('Please complete To Full Address with a 10-digit mobile number.', 'error');
+        return null;
+      }
+
+      // Save Sender Name to customer profile for "Welcome Back"
+      const cust = state.customers[state.currentCustomerEmail];
+      if (cust && fromAddress.name) {
+        cust.senderName = fromAddress.name;
+        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+        syncCustomerToGas(cust);
+        document.getElementById('cust-header-welcome').textContent = `Welcome Back, ${cust.senderName}`;
+      }
+
+      const existing = state.editingOrderId ? state.orders.find((o) => o.id === state.editingOrderId) : null;
+      const orderNumber = existing ? existing.orderNumber : (state.draftOrderNumber || generateOrderNumber());
+      state.draftOrderNumber = orderNumber;
+
+      // Ensure canvas has final orderNumber QR drawn before exporting PNG
+      renderPreviewCanvas();
+      const finalImageData = document.getElementById('order-preview-canvas').toDataURL('image/png');
+
+      const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
+      const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
+      const courier = calculateCourierInfo();
+      const voiceEnabled = state.settings.enableVoiceNote !== false;
+
+      return {
+        id: existing ? existing.id : 'ord_' + Date.now(),
+        orderNumber,
+        status,
+        customerEmail: state.currentCustomerEmail,
+        frameId: frame.id,
+        frameName: frame.name,
+        frameCategory: frame.category || 'Custom',
+        sizeId: size.id,
+        sizeName: size.name,
+        sizeDimensions: `${size.width}×${size.height} in`,
+        sizePrice: Number(size.price),
+        courierZone: courier.zone,
+        courierCharge: courier.charge,
+        totalAmount: Number(size.price) + courier.charge,
+        customText: state.customMessage.trim(),
+        customTextFontSize: Number(state.settings.messageFontSize ?? 24),
+        fromAddress,
+        toAddress,
+        photoData: state.uploadedPhotoData,
+        finalImageData,
+        audioData: voiceEnabled ? state.audioData : '',
+        hasVideo: !!(voiceEnabled && state.videoBlob),
+        videoHasBakedAudio: !!(voiceEnabled && state.videoHasBakedAudio),
+        paymentMethod: existing ? existing.paymentMethod : '',
+        referralCodeUsed: cust ? cust.referredBy : '',
+        createdAt: existing ? existing.createdAt : Date.now(),
+        updatedAt: Date.now()
+      };
+    }
+
+    function upsertOrder(order) {
+      const idx = state.orders.findIndex((o) => o.id === order.id);
+      if (idx >= 0) state.orders[idx] = order;
+      else state.orders.unshift(order);
+      saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+      if (state.videoBlob) {
+        saveOrderVideo(order.id, state.videoBlob);
+      }
+      syncOrderToGas(order, state.videoBlob);
+    }
+
+    function saveOrderAsDraft() {
+      const order = collectOrderData('Draft');
+      if (!order) return;
+      upsertOrder(order);
+      state.editingOrderId = order.id;
+      document.getElementById('editing-draft-num').textContent = `#${order.orderNumber}`;
+      document.getElementById('editing-draft-banner').classList.remove('hidden');
+      showToast(`Order #${order.orderNumber} saved as Draft!`, 'success');
+    }
+
+    function saveAndOpenPayment() {
+      const order = collectOrderData('Draft');
+      if (!order) return;
+      upsertOrder(order);
+      state.editingOrderId = order.id;
+      state.pendingPaymentOrderId = order.id;
+
+      const upiId = (state.settings.upiId || 'framecraft@upi').trim();
+      document.getElementById('pay-modal-amount').textContent = `₹${order.totalAmount}`;
+      document.getElementById('pay-modal-order-num').textContent = `Order #${order.orderNumber}`;
+      document.getElementById('pay-upi-id-display').textContent = upiId;
+      selectPaymentMethod('UPI');
+
+      const upiUri = buildUpiUri(order, 'upi');
+      renderPaymentQrCode(upiUri);
+      document.getElementById('modal-payment').classList.remove('hidden');
+
+      // On mobile devices, automatically open the UPI payment app chooser while keeping the QR modal ready
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        setTimeout(() => launchUpiApp('upi'), 250);
+      }
+    }
+
+    function buildUpiUri(order, app = 'upi') {
+      const pa = encodeURIComponent((state.settings.upiId || 'framecraft@upi').trim());
+      const pn = encodeURIComponent((state.settings.brandName || 'FrameCraft Studio').trim());
+      const am = encodeURIComponent(Number(order.totalAmount || 0).toFixed(2));
+      const tn = encodeURIComponent(`Order #${order.orderNumber}`);
+      const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
+
+      if (app === 'gpay') return `tez://upi/pay?${query}`;
+      if (app === 'phonepe') return `phonepe://pay?${query}`;
+      if (app === 'paytm') return `paytmmp://pay?${query}`;
+      return `upi://pay?${query}`;
+    }
+
+    function renderPaymentQrCode(upiUri) {
+      const canvas = document.getElementById('pay-upi-qr-canvas');
+      if (!canvas || !window.qrcode) return;
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(upiUri);
+        qr.make();
+
+        const count = qr.getModuleCount();
+        const size = 180;
+        const pad = 10;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+
+        const cell = (size - pad * 2) / count;
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(pad + c * cell, pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+      } catch {}
+    }
+
+    function launchUpiApp(app = 'upi') {
+      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
+      if (!order) return;
+      selectPaymentMethod('UPI');
+      const uri = buildUpiUri(order, app);
+      const a = document.createElement('a');
+      a.href = uri;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Opening payment app... Return here to confirm payment!', 'info');
+    }
+
+    function downloadPaymentQr() {
+      const canvas = document.getElementById('pay-upi-qr-canvas');
+      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `UPI_QR_${order ? order.orderNumber : 'Payment'}.png`;
+      a.click();
+      showToast('UPI QR Code saved!', 'success');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('modal-payment').classList.add('hidden');
+    }
+
+    function copyUpiId() {
+      copyTextToClipboard(state.settings.upiId || 'framecraft@upi', 'UPI ID copied!');
+    }
+
+    function selectPaymentMethod(method) {
+      state.selectedPaymentMethod = method;
+      ['UPI', 'Card', 'NetBanking'].forEach((m) => {
+        document.getElementById(`pay-method-${m}`).className = m === method
+          ? 'py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold'
+          : 'py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold';
+      });
+    }
+
+    function confirmPayment() {
+      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
+      if (!order) return;
+      order.status = 'Paid';
+      order.paymentMethod = state.selectedPaymentMethod;
+      order.updatedAt = Date.now();
+      upsertOrder(order);
+
+      // Credit Referral Points to Referrer if applicable
+      const cust = state.customers[state.currentCustomerEmail];
+      if (cust && cust.referredBy && !cust.referralRewarded) {
+        const referrer = Object.values(state.customers).find((c) => c.referralCode === cust.referredBy && c.email !== cust.email);
+        if (referrer) {
+          referrer.points = Number(referrer.points || 0) + Number(state.settings.referralPoints || 50);
+          cust.referralRewarded = true;
+          saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+          syncCustomerToGas(referrer);
+          syncCustomerToGas(cust);
+        }
+      }
+
+      closePaymentModal();
+      document.getElementById('greet-order-num').textContent = `#${order.orderNumber}`;
+      document.getElementById('modal-greetings').classList.remove('hidden');
+      resetOrderForm();
+    }
+
+    function closeGreetingsModal() {
+      document.getElementById('modal-greetings').classList.add('hidden');
+      switchCustomerTab('orders');
+    }
+
+    function resetOrderForm() {
+      state.editingOrderId = null;
+      state.draftOrderNumber = null;
+      state.uploadedPhotoData = '';
+      state.uploadedPhotoImg = null;
+      state.customMessage = '';
+      state.audioData = '';
+      state.videoBlob = null;
+      state.videoHasBakedAudio = false;
+
+      document.getElementById('editing-draft-banner').classList.add('hidden');
+      document.getElementById('photo-uploaded-badge').classList.add('hidden');
+      document.getElementById('cust-photo-input').value = '';
+      document.getElementById('cust-message-input').value = '';
+      document.getElementById('text-char-counter').textContent = '0 / 200';
+      document.getElementById('cust-audio-preview').classList.add('hidden');
+      document.getElementById('btn-delete-record').classList.add('hidden');
+      document.getElementById('voice-timer').textContent = '00:00 / 00:10';
+      document.getElementById('qr-status-bar').classList.add('hidden');
+      document.getElementById('same-as-from-checkbox').checked = false;
+      toggleSameAsFrom();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+    }
+
+    function loadDraftIntoEditor(orderId) {
+      const ord = state.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      state.editingOrderId = ord.id;
+      state.draftOrderNumber = ord.orderNumber;
+      state.selectedFrameId = ord.frameId;
+      state.selectedSizeId = ord.sizeId;
+      state.customMessage = ord.customText || '';
+      state.audioData = ord.audioData || '';
+
+      document.getElementById('editing-draft-num').textContent = `#${ord.orderNumber}`;
+      document.getElementById('editing-draft-banner').classList.remove('hidden');
+      document.getElementById('cust-message-input').value = state.customMessage;
+      document.getElementById('text-char-counter').textContent = `${state.customMessage.length} / 200`;
+
+      const fillAddr = (p, a) => {
+        if (!a) return;
+        ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
+          document.getElementById(`${p}-${f}`).value = a[f] || '';
+        });
+      };
+      fillAddr('from', ord.fromAddress);
+      fillAddr('to', ord.toAddress);
+
+      if (ord.audioData) {
+        const audioEl = document.getElementById('cust-audio-preview');
+        audioEl.src = ord.audioData;
+        audioEl.classList.remove('hidden');
+        document.getElementById('btn-delete-record').classList.remove('hidden');
+        document.getElementById('qr-status-bar').classList.remove('hidden');
+      }
+
+      if (ord.photoData) {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          state.uploadedPhotoData = ord.photoData;
+          state.uploadedPhotoImg = img;
+          document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+          renderFrameGallery();
+          renderSizeGallery();
+          renderPreviewCanvas();
+          updatePriceBreakdown();
+        };
+        img.src = ord.photoData;
+      }
+
+      switchCustomerTab('create');
+      showToast(`Loaded Draft #${ord.orderNumber}`, 'info');
+    }
+
+    // ==================== CUSTOMER: MY ORDERS & REFER ====================
+    function renderCustomerOrders() {
+      const container = document.getElementById('cust-orders-list');
+      const myOrders = state.orders.filter((o) => o.customerEmail === state.currentCustomerEmail);
+      if (!myOrders.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">You haven't placed any orders yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = myOrders.map((o) => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex gap-3">
+            <img src="${o.finalImageData}" alt="Order" class="w-20 h-24 rounded-xl object-contain bg-slate-100 shrink-0 border border-slate-200" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-indigo-700">#${o.orderNumber}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-800 truncate">${o.frameName} • ${o.sizeName}</p>
+              <p class="text-[11px] text-slate-500">Total: <strong class="text-slate-900">₹${o.totalAmount}</strong> (${o.courierZone})</p>
+              <p class="text-[10px] text-slate-400">${new Date(o.updatedAt || o.createdAt).toLocaleString()}</p>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            ${o.status === 'Draft' ? `<button onclick="loadDraftIntoEditor('${o.id}')" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Resume &amp; Pay</button>` : ''}
+            ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="flex-1 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 Open QR Memory</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderReferTab() {
+      const cust = state.customers[state.currentCustomerEmail];
+      if (!cust) return;
+      document.getElementById('refer-points-balance').textContent = `${cust.points || 0} pts`;
+      document.getElementById('refer-code-display').textContent = cust.referralCode;
+    }
+
+    function copyReferralCode() {
+      const cust = state.customers[state.currentCustomerEmail];
+      if (cust) copyTextToClipboard(cust.referralCode, 'Referral code copied!');
+    }
+
+    function shareReferralWhatsApp() {
+      const cust = state.customers[state.currentCustomerEmail];
+      if (!cust) return;
+      const msg = encodeURIComponent(`Order a custom photo frame on ${state.settings.brandName}! Use my referral code *${cust.referralCode}* when logging in. 🎁`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    // ==================== MOBILE QR MEMORY PLAYER ====================
+    async function openMemoryView(orderNumber) {
+      let order = state.orders.find((o) => o.orderNumber === orderNumber || o.id === orderNumber);
+      if (!order && state.settings.gasWebAppUrl) {
+        showToast('Loading memory from cloud...', 'info');
+        const res = await gasGet({ action: 'getMemory', orderNumber });
+        if (res && res.ok && res.order) order = res.order;
+      }
+      if (!order) {
+        showToast('Memory not found on this device.', 'warning');
+        return;
+      }
+
+      document.getElementById('mem-order-label').textContent = `Order #${order.orderNumber} • ${order.frameName}`;
+      document.getElementById('mem-photo').src = order.finalImageData || order.photoData || '';
+
+      const textCard = document.getElementById('mem-text-card');
+      if (order.customText) {
+        const textEl = document.getElementById('mem-custom-text');
+        textEl.textContent = `"${order.customText}"`;
+        textEl.style.fontFamily = state.settings.messageFont || "'Playfair Display', serif";
+        textCard.classList.remove('hidden');
+      } else {
+        textCard.classList.add('hidden');
+      }
+
+      const audioCard = document.getElementById('mem-audio-card');
+      const audioPlayer = document.getElementById('mem-audio-player');
+      if (order.audioData) {
+        audioPlayer.src = order.audioData;
+        audioCard.classList.remove('hidden');
+      } else {
+        audioPlayer.pause(); audioPlayer.src = '';
+        audioCard.classList.add('hidden');
+      }
+
+      const videoCard = document.getElementById('mem-video-card');
+      const videoPlayer = document.getElementById('mem-video-player');
+      const videoBadge = document.getElementById('mem-video-badge');
+      let vBlob = order.hasVideo ? await getOrderVideo(order.id) : null;
+      if (vBlob) {
+        videoPlayer.src = URL.createObjectURL(vBlob);
+        videoCard.classList.remove('hidden');
+        videoBadge.textContent = order.videoHasBakedAudio ? 'Includes Voice Audio' : 'Playable on Mobile';
+      } else if (order.videoUrl) {
+        videoPlayer.src = order.videoUrl;
+        videoCard.classList.remove('hidden');
+        videoBadge.textContent = order.videoHasBakedAudio ? 'Includes Voice Audio' : 'Cloud Video';
+      } else {
+        videoPlayer.pause(); videoPlayer.src = '';
+        videoCard.classList.add('hidden');
+      }
+
+      const playBtn = document.getElementById('mem-play-both-btn');
+      const playLabel = document.getElementById('mem-play-both-label');
+      const hasVideo = !!(vBlob || order.videoUrl);
+      playBtn.dataset.baked = order.videoHasBakedAudio ? '1' : '0';
+      if (order.audioData || hasVideo) {
+        playBtn.classList.remove('hidden');
+        playLabel.textContent = (hasVideo && order.audioData) ? 'Play Audio & Video Together' : (hasVideo ? 'Play 10s Video Memory' : 'Play Voice Recording');
+      } else {
+        playBtn.classList.add('hidden');
+      }
+
+      document.getElementById('modal-memory-player').classList.remove('hidden');
+    }
+
+    function playMemoryMediaTogether() {
+      const videoPlayer = document.getElementById('mem-video-player');
+      const audioPlayer = document.getElementById('mem-audio-player');
+      const baked = document.getElementById('mem-play-both-btn').dataset.baked === '1';
+
+      if (videoPlayer.src && !document.getElementById('mem-video-card').classList.contains('hidden')) {
+        videoPlayer.currentTime = 0;
+        videoPlayer.play().catch(() => {});
+        if (!baked && audioPlayer.src) {
+          audioPlayer.currentTime = 0;
+          audioPlayer.play().catch(() => {});
+        }
+      } else if (audioPlayer.src) {
+        audioPlayer.currentTime = 0;
+        audioPlayer.play().catch(() => {});
+      }
+    }
+
+    function closeMemoryView() {
+      document.getElementById('mem-video-player').pause();
+      document.getElementById('mem-audio-player').pause();
+      document.getElementById('modal-memory-player').classList.add('hidden');
+    }
+
+    // ==================== ADMIN: TABS & ORDERS ====================
+    function switchAdminTab(tab) {
+      ['orders', 'frames', 'settings'].forEach((t) => {
+        document.getElementById(`admin-view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`admin-tab-${t}`).className = t === tab
+          ? 'py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+      });
+      if (tab === 'orders') renderAdminOrders();
+      if (tab === 'frames') { renderAdminFrames(); renderAdminSizes(); }
+      if (tab === 'settings') applyBrandingAndSettings();
+    }
+
+    function setAdminOrderFilter(filter) {
+      state.adminOrderFilter = filter;
+      ['All', 'Paid', 'Draft', 'CustomerWise'].forEach((f) => {
+        const btn = document.getElementById(`filter-ord-${f}`);
+        if (!btn) return;
+        btn.className = f === filter
+          ? 'shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white'
+          : 'shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200';
+      });
+      renderAdminOrders();
+    }
+
+    function renderAdminCustomerSummary() {
+      const container = document.getElementById('admin-customer-summary-list');
+      const summaryMap = {};
+      Object.values(state.customers || {}).forEach((c) => {
+        const email = (c.email || '').toLowerCase();
+        if (!email) return;
+        summaryMap[email] = {
+          email, senderName: c.senderName || '', phone: '',
+          totalOrders: 0, paidOrders: 0, draftOrders: 0, totalPaid: 0, draftValue: 0,
+          points: Number(c.points || 0), orders: []
+        };
+      });
+
+      state.orders.forEach((o) => {
+        const email = (o.customerEmail || 'unknown').toLowerCase();
+        if (!summaryMap[email]) {
+          summaryMap[email] = {
+            email, senderName: '', phone: '',
+            totalOrders: 0, paidOrders: 0, draftOrders: 0, totalPaid: 0, draftValue: 0,
+            points: 0, orders: []
+          };
+        }
+        const entry = summaryMap[email];
+        entry.totalOrders += 1;
+        if (o.status === 'Paid') {
+          entry.paidOrders += 1;
+          entry.totalPaid += Number(o.totalAmount || 0);
+        } else {
+          entry.draftOrders += 1;
+          entry.draftValue += Number(o.totalAmount || 0);
+        }
+        if (!entry.senderName && o.fromAddress?.name) entry.senderName = o.fromAddress.name;
+        if (!entry.phone && o.fromAddress?.phone) entry.phone = o.fromAddress.phone;
+        entry.orders.push(o);
+      });
+
+      const list = Object.values(summaryMap).sort((a, b) => b.totalPaid - a.totalPaid || b.totalOrders - a.totalOrders);
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No customers found yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((c) => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${c.senderName || 'Customer'}</p>
+              <p class="text-[11px] text-slate-500 truncate">${c.email}${c.phone ? ` • 📞 ${c.phone}` : ''}</p>
+            </div>
+            <span class="shrink-0 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">₹${c.totalPaid}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-slate-400">Total</p><p class="text-sm font-extrabold text-slate-800">${c.totalOrders}</p></div>
+            <div class="bg-emerald-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-emerald-600">Paid</p><p class="text-sm font-extrabold text-emerald-700">${c.paidOrders}</p></div>
+            <div class="bg-amber-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-amber-600">Draft</p><p class="text-sm font-extrabold text-amber-700">${c.draftOrders}</p></div>
+            <div class="bg-purple-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-purple-600">Points</p><p class="text-sm font-extrabold text-purple-700">${c.points}</p></div>
+          </div>
+          ${c.orders.length ? `
+            <div class="space-y-1 pt-1">
+              ${c.orders.map((ord) => `
+                <div class="flex items-center justify-between text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                  <span class="font-bold text-indigo-700">#${ord.orderNumber} <span class="font-medium text-slate-600">• ${ord.frameName}</span></span>
+                  <span class="font-bold ${ord.status === 'Paid' ? 'text-emerald-700' : 'text-amber-600'}">₹${ord.totalAmount} (${ord.status})</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderAdminOrders() {
+      const paid = state.orders.filter((o) => o.status === 'Paid');
+      const drafts = state.orders.filter((o) => o.status !== 'Paid');
+      const revenue = paid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+      document.getElementById('stat-total-orders').textContent = state.orders.length;
+      document.getElementById('stat-paid-orders').textContent = paid.length;
+      document.getElementById('stat-draft-orders').textContent = drafts.length;
+      document.getElementById('stat-revenue').textContent = `₹${revenue}`;
+
+      const list = document.getElementById('admin-orders-list');
+      const custSummaryList = document.getElementById('admin-customer-summary-list');
+
+      if (state.adminOrderFilter === 'CustomerWise') {
+        list.classList.add('hidden');
+        custSummaryList.classList.remove('hidden');
+        renderAdminCustomerSummary();
+        return;
+      }
+      list.classList.remove('hidden');
+      custSummaryList.classList.add('hidden');
+
+      const filtered = state.adminOrderFilter === 'All'
+        ? state.orders
+        : state.orders.filter((o) => o.status === state.adminOrderFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No orders in this category.</div>`;
+        return;
+      }
+
+      const fmtAddr = (a) => a ? `${a.name} (${a.phone}), ${a.address}, ${a.city}, ${a.state} - ${a.pincode}, ${a.country}` : '-';
+
+      list.innerHTML = filtered.map((o) => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold text-indigo-700">#${o.orderNumber} <span class="text-slate-400 font-medium">• ${o.customerEmail}</span></p>
+              <p class="text-[11px] text-slate-500">${o.frameName} (${o.sizeName} ${o.sizeDimensions})</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status} • ₹${o.totalAmount}</span>
+          </div>
+
+          <div class="flex gap-3 items-start">
+            <img src="${o.finalImageData}" alt="Final Frame" class="w-24 h-28 rounded-xl object-contain bg-slate-100 border border-slate-200 shrink-0" />
+            <div class="text-[11px] text-slate-600 space-y-1 flex-1 min-w-0">
+              <p><strong>Message:</strong> ${o.customText || '<span class="text-slate-400">None</span>'}</p>
+              <p><strong>Courier:</strong> ${o.courierZone} (₹${o.courierCharge})</p>
+              ${o.paymentMethod ? `<p><strong>Paid via:</strong> ${o.paymentMethod}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-2.5 text-[10px] text-slate-600 space-y-1">
+            <p><strong class="text-indigo-700">FROM:</strong> ${fmtAddr(o.fromAddress)}</p>
+            <p><strong class="text-emerald-700">TO:</strong> ${fmtAddr(o.toAddress)}</p>
+          </div>
+
+          ${o.audioData ? `<audio controls src="${o.audioData}" class="w-full h-9"></audio>` : ''}
+
+          <div class="flex gap-2">
+            <button onclick="downloadOrderImage('${o.id}')" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">⬇️ Download Final PNG</button>
+            ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 QR View</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function downloadOrderImage(orderId) {
+      const ord = state.orders.find((o) => o.id === orderId);
+      if (!ord || !ord.finalImageData) return;
+      const a = document.createElement('a');
+      a.href = ord.finalImageData;
+      a.download = `${ord.orderNumber}_${ord.frameName.replace(/\s+/g, '_')}.png`;
+      a.target = '_blank';
+      a.click();
+    }
+
+    // ==================== ADMIN: MANAGE FRAMES & SIZES ====================
+    function switchAdminFramesSubTab(sub) {
+      document.getElementById('admin-subview-types').classList.toggle('hidden', sub !== 'types');
+      document.getElementById('admin-subview-sizes').classList.toggle('hidden', sub !== 'sizes');
+      document.getElementById('subtab-frames-types').className = sub === 'types'
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600';
+      document.getElementById('subtab-frames-sizes').className = sub === 'sizes'
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600';
+    }
+
+    function setAdminFrameCategory(cat) {
+      state.adminFrameCategory = cat;
+      renderAdminFrames();
+    }
+
+    function renderAdminFrames() {
+      const cats = ['All', 'Classic', 'Festive', 'Romantic', 'Polaroid', 'Custom'];
+      document.getElementById('admin-frame-categories').innerHTML = cats.map((c) => `
+        <button onclick="setAdminFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold ${state.adminFrameCategory === c ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>
+      `).join('');
+
+      const list = state.adminFrameCategory === 'All'
+        ? state.frames
+        : state.frames.filter((f) => (f.category || 'Custom') === state.adminFrameCategory);
+
+      document.getElementById('admin-frames-list').innerHTML = list.map((f) => `
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-xl shrink-0 border-2 flex items-center justify-center overflow-hidden" style="background:${f.borderColor}; border-color:${f.accentColor};">
+              ${f.imageData ? `<img src="${f.imageData}" class="w-full h-full object-contain bg-white" />` : ''}
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${f.name}</p>
+              <p class="text-[10px] font-semibold text-slate-400">${f.category || 'Custom'}</p>
+            </div>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="editAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editAdminFrame(id) {
+      const f = state.frames.find((x) => x.id === id);
+      if (!f) return;
+      document.getElementById('admin-frame-edit-id').value = f.id;
+      document.getElementById('admin-frame-name').value = f.name;
+      document.getElementById('admin-frame-category').value = f.category || 'Custom';
+      document.getElementById('admin-frame-border').value = f.borderColor || '#1e293b';
+      document.getElementById('admin-frame-accent').value = f.accentColor || '#fde68a';
+      document.getElementById('admin-frame-url').value = (f.imageData && f.imageData.startsWith('http')) ? f.imageData : '';
+      document.getElementById('frame-form-title').textContent = `Editing: ${f.name}`;
+      document.getElementById('btn-cancel-frame-edit').classList.remove('hidden');
+    }
+
+    function resetAdminFrameForm() {
+      document.getElementById('admin-frame-edit-id').value = '';
+      document.getElementById('admin-frame-name').value = '';
+      document.getElementById('admin-frame-file').value = '';
+      document.getElementById('admin-frame-url').value = '';
+      document.getElementById('frame-form-title').textContent = 'Add / Edit Frame Type';
+      document.getElementById('btn-cancel-frame-edit').classList.add('hidden');
+    }
+
+    function saveAdminFrame() {
+      const editId = document.getElementById('admin-frame-edit-id').value;
+      const name = document.getElementById('admin-frame-name').value.trim();
+      const category = document.getElementById('admin-frame-category').value;
+      const borderColor = document.getElementById('admin-frame-border').value;
+      const accentColor = document.getElementById('admin-frame-accent').value;
+      const urlInput = document.getElementById('admin-frame-url').value.trim();
+      const fileInput = document.getElementById('admin-frame-file');
+
+      if (!name) {
+        showToast('Please enter a frame name.', 'error');
+        return;
+      }
+
+      const commit = (imageData) => {
+        const existing = editId ? state.frames.find((x) => x.id === editId) : null;
+        if (existing) {
+          existing.name = name;
+          existing.category = category;
+          existing.borderColor = borderColor;
+          existing.accentColor = accentColor;
+          if (imageData !== undefined) existing.imageData = imageData;
+        } else {
+          state.frames.unshift({
+            id: 'fr_' + Date.now(),
+            name, category, borderColor, accentColor,
+            style: category === 'Polaroid' ? 'polaroid' : 'ornate',
+            imageData: imageData || ''
+          });
+        }
+        saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+        syncFramesToGas();
+        resetAdminFrameForm();
+        renderAdminFrames();
+        renderFrameGallery();
+        showToast('Frame saved!', 'success');
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => commit(e.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else if (urlInput) {
+        commit(urlInput);
+      } else {
+        commit(undefined);
+      }
+    }
+
+    function deleteAdminFrame(id) {
+      if (state.frames.length <= 1) {
+        showToast('At least one frame must remain.', 'warning');
+        return;
+      }
+      state.frames = state.frames.filter((f) => f.id !== id);
+      saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+      syncFramesToGas();
+      renderAdminFrames();
+      renderFrameGallery();
+      showToast('Frame deleted.', 'info');
+    }
+
+    function resetDefaultFrames() {
+      state.frames = JSON.parse(JSON.stringify(DEFAULT_FRAMES));
+      state.selectedFrameId = state.frames[0].id;
+      saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+      syncFramesToGas();
+      renderAdminFrames();
+      renderFrameGallery();
+      showToast('Restored 12 default frames!', 'success');
+    }
+
+    // Sizes CRUD
+    function renderAdminSizes() {
+      document.getElementById('admin-sizes-list').innerHTML = state.sizes.map((s) => `
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            ${s.sampleImage
+              ? `<img src="${s.sampleImage}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" />`
+              : `<div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-xs flex items-center justify-center shrink-0">${s.width}×${s.height}</div>`
+            }
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
+              <p class="text-[11px] text-slate-500">${s.width}×${s.height} in • <strong class="text-emerald-700">₹${s.price}</strong></p>
+            </div>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="editAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Del</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editAdminSize(id) {
+      const s = state.sizes.find((x) => x.id === id);
+      if (!s) return;
+      document.getElementById('admin-size-edit-id').value = s.id;
+      document.getElementById('admin-size-name').value = s.name;
+      document.getElementById('admin-size-width').value = s.width;
+      document.getElementById('admin-size-height').value = s.height;
+      document.getElementById('admin-size-price').value = s.price;
+      document.getElementById('size-form-title').textContent = `Editing: ${s.name}`;
+      document.getElementById('btn-cancel-size-edit').classList.remove('hidden');
+    }
+
+    function resetAdminSizeForm() {
+      document.getElementById('admin-size-edit-id').value = '';
+      document.getElementById('admin-size-name').value = '';
+      document.getElementById('admin-size-width').value = '';
+      document.getElementById('admin-size-height').value = '';
+      document.getElementById('admin-size-price').value = '';
+      document.getElementById('admin-size-sample').value = '';
+      document.getElementById('size-form-title').textContent = 'Add / Edit Frame Size';
+      document.getElementById('btn-cancel-size-edit').classList.add('hidden');
+    }
+
+    function saveAdminSize() {
+      const editId = document.getElementById('admin-size-edit-id').value;
+      const name = document.getElementById('admin-size-name').value.trim();
+      const width = Number(document.getElementById('admin-size-width').value);
+      const height = Number(document.getElementById('admin-size-height').value);
+      const price = Number(document.getElementById('admin-size-price').value);
+      const fileInput = document.getElementById('admin-size-sample');
+
+      if (!name || !width || !height || isNaN(price)) {
+        showToast('Enter valid size name, width, height, and price.', 'error');
+        return;
+      }
+
+      const commit = (sampleImage) => {
+        const existing = editId ? state.sizes.find((x) => x.id === editId) : null;
+        if (existing) {
+          existing.name = name; existing.width = width; existing.height = height; existing.price = price;
+          if (sampleImage !== undefined) existing.sampleImage = sampleImage;
+        } else {
+          state.sizes.push({ id: 'sz_' + Date.now(), name, width, height, price, sampleImage: sampleImage || '' });
+        }
+        saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+        syncSizesToGas();
+        resetAdminSizeForm();
+        renderAdminSizes();
+        renderSizeGallery();
+        updatePriceBreakdown();
+        showToast('Frame size saved!', 'success');
+      };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => commit(e.target.result);
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        commit(undefined);
+      }
+    }
+
+    function deleteAdminSize(id) {
+      if (state.sizes.length <= 1) {
+        showToast('At least one frame size must remain.', 'warning');
+        return;
+      }
+      state.sizes = state.sizes.filter((s) => s.id !== id);
+      saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+      syncSizesToGas();
+      renderAdminSizes();
+      renderSizeGallery();
+      showToast('Size deleted.', 'info');
+    }
+
+    // ==================== ADMIN: SETTINGS & PASSWORD ====================
+    async function quickToggleVoiceNote() {
+      const enabled = document.getElementById('set-enable-voice-note').checked;
+      state.settings.enableVoiceNote = enabled;
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      applyBrandingAndSettings();
+      renderPreviewCanvas();
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncSettingsToGas();
+        if (res && res.ok) {
+          showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'} & synced to Google Sheet!`, 'success');
+        } else {
+          showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'} locally (Sheet sync failed).`, 'warning');
+        }
+      } else {
+        showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'}!`, 'success');
+      }
+    }
+
+    function handleBrandLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        state.settings.brandLogo = ev.target.result;
+        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        applyBrandingAndSettings();
+        if (state.settings.gasWebAppUrl) {
+          const res = await syncSettingsToGas();
+          showToast(res && res.ok ? 'Brand logo saved & synced to Google Sheet!' : 'Brand logo saved locally (Sheet sync failed).', res && res.ok ? 'success' : 'warning');
+        } else {
+          showToast('Brand logo updated!', 'success');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function removeBrandLogo() {
+      state.settings.brandLogo = '';
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      applyBrandingAndSettings();
+      if (state.settings.gasWebAppUrl) {
+        await syncSettingsToGas();
+      }
+      showToast('Brand logo removed.', 'info');
+    }
+
+    function handleTermsFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('set-terms-text').value = ev.target.result;
+        showToast('Terms loaded from file. Tap Save All Store Settings.', 'info');
+      };
+      reader.readAsText(file);
+    }
+
+    async function saveAdminSettings() {
+      const wa = document.getElementById('set-whatsapp').value.replace(/\D/g, '');
+      if (wa.length !== 10) {
+        showToast('WhatsApp number must be exactly 10 digits.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-settings');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving Settings...'; }
+
+      state.settings = {
+        ...state.settings,
+        brandName: document.getElementById('set-brand-name').value.trim() || 'FrameCraft Studio',
+        messageFont: document.getElementById('set-message-font').value,
+        messageFontSize: Math.max(14, Math.min(40, Number(document.getElementById('set-message-fontsize').value || 24))),
+        whatsappNumber: wa,
+        upiId: document.getElementById('set-upi-id').value.trim() || 'framecraft@upi',
+        storeState: document.getElementById('set-store-state').value.trim(),
+        storeCountry: document.getElementById('set-store-country').value.trim() || 'India',
+        courierLocal: document.getElementById('set-courier-local').value !== '' ? Number(document.getElementById('set-courier-local').value) : 0,
+        courierState: document.getElementById('set-courier-state').value !== '' ? Number(document.getElementById('set-courier-state').value) : 0,
+        courierIntl: document.getElementById('set-courier-intl').value !== '' ? Number(document.getElementById('set-courier-intl').value) : 0,
+        referralPoints: Number(document.getElementById('set-referral-points').value || 0),
+        enableVoiceNote: document.getElementById('set-enable-voice-note').checked,
+        publicUrl: document.getElementById('set-public-url').value.trim(),
+        gasWebAppUrl: document.getElementById('set-gas-url').value.trim(),
+        emailjsPublicKey: document.getElementById('set-emailjs-public-key').value.trim(),
+        emailjsServiceId: document.getElementById('set-emailjs-service-id').value.trim(),
+        emailjsTemplateId: document.getElementById('set-emailjs-template-id').value.trim(),
+        termsText: document.getElementById('set-terms-text').value.trim() || DEFAULT_SETTINGS.termsText
+      };
+
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      applyBrandingAndSettings();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncSettingsToGas();
+        if (btn) { btn.disabled = false; btn.textContent = 'Save All Store Settings'; }
+        if (res && res.ok) {
+          showToast('Settings saved & updated in Google Sheet! ✓', 'success');
+        } else {
+          showToast(`Saved locally, but Google Sheet sync failed: ${res?.error || 'Check Web App URL & redeploy Code.js'}`, 'error');
+        }
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save All Store Settings'; }
+        showToast('All store settings saved on this device!', 'success');
+      }
+    }
+
+    async function changeAdminPassword() {
+      const oldPass = document.getElementById('admin-old-pass').value;
+      const newPass = document.getElementById('admin-new-pass').value.trim();
+      if (oldPass !== state.settings.adminPassword) {
+        showToast('Current password is incorrect.', 'error');
+        return;
+      }
+      if (newPass.length < 4) {
+        showToast('New password must be at least 4 characters.', 'error');
+        return;
+      }
+      state.settings.adminPassword = newPass;
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      document.getElementById('admin-old-pass').value = '';
+      document.getElementById('admin-new-pass').value = '';
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncSettingsToGas();
+        showToast(res && res.ok ? 'Admin password updated & synced to Google Sheet!' : 'Password updated locally (Sheet sync failed).', res && res.ok ? 'success' : 'warning');
+      } else {
+        showToast('Admin password updated!', 'success');
+      }
+    }
+
+    // ==================== GOOGLE APPS SCRIPT CLOUD SYNC ====================
+    async function gasGet(paramsObj) {
+      const base = (state.settings.gasWebAppUrl || '').trim();
+      if (!base) return null;
+      try {
+        const qs = new URLSearchParams(paramsObj).toString();
+        const sep = base.includes('?') ? '&' : '?';
+        const resp = await fetch(`${base}${sep}${qs}`, { method: 'GET', redirect: 'follow' });
+        return await resp.json();
+      } catch (err) {
+        return { ok: false, error: err.message || 'Network error' };
+      }
+    }
+
+    async function gasPost(payload) {
+      const base = (state.settings.gasWebAppUrl || '').trim();
+      if (!base) return null;
+      try {
+        const resp = await fetch(base, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return await resp.json();
+      } catch (err) {
+        return { ok: false, error: err.message || 'Network/CORS error' };
+      }
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve) => {
+        if (!blob) return resolve('');
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result || '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function syncOrderToGas(order, videoBlob = null) {
+      if (!state.settings.gasWebAppUrl) return null;
+      const videoBase64 = videoBlob ? await blobToDataUrl(videoBlob) : '';
+      return await gasPost({ action: 'saveOrder', order, videoBase64 });
+    }
+    async function syncCustomerToGas(customer) {
+      if (!state.settings.gasWebAppUrl || !customer) return null;
+      return await gasPost({ action: 'saveCustomer', customer });
+    }
+    async function syncSettingsToGas() {
+      if (!state.settings.gasWebAppUrl) return null;
+      const res = await gasPost({ action: 'saveSettings', settings: state.settings });
+      if (res && res.ok && res.settings) {
+        // Keep returned Drive logo URL while preserving the active Web App URL
+        state.settings = { ...state.settings, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
+        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      }
+      return res;
+    }
+    async function syncFramesToGas() {
+      if (!state.settings.gasWebAppUrl) return null;
+      return await gasPost({ action: 'saveFrames', frames: state.frames });
+    }
+    async function syncSizesToGas() {
+      if (!state.settings.gasWebAppUrl) return null;
+      return await gasPost({ action: 'saveSizes', sizes: state.sizes });
+    }
+
+    async function sendTestEmailJS() {
+      const publicKey = document.getElementById('set-emailjs-public-key').value.trim();
+      const serviceId = document.getElementById('set-emailjs-service-id').value.trim();
+      const templateId = document.getElementById('set-emailjs-template-id').value.trim();
+      const testEmail = document.getElementById('test-otp-email').value.trim();
+
+      if (!publicKey || !serviceId || !templateId) {
+        showToast('Please enter Public Key, Service ID, and Template ID first.', 'error');
+        return;
+      }
+      if (!testEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) {
+        showToast('Enter a valid email address to receive the test OTP.', 'error');
+        return;
+      }
+      if (!window.emailjs) {
+        showToast('EmailJS library failed to load. Check your internet connection.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-test-emailjs');
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        emailjs.init({ publicKey });
+        const testOtp = String(Math.floor(100000 + Math.random() * 900000));
+        const brand = document.getElementById('set-brand-name').value.trim() || 'FrameCraft Studio';
+        await emailjs.send(serviceId, templateId, {
+          to_email: testEmail,
+          email: testEmail,
+          user_email: testEmail,
+          otp_code: testOtp,
+          passcode: testOtp,
+          otp: testOtp,
+          message: `Your 6-digit login OTP for ${brand} is: ${testOtp}`,
+          brand_name: brand
+        });
+        showToast(`Test OTP (${testOtp}) sent to ${testEmail}!`, 'success');
+      } catch (err) {
+        showToast(`EmailJS test failed: ${err?.text || err?.message || 'Check your keys & template.'}`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Test OTP';
+      }
+    }
+
+    async function syncFromGoogleSheet() {
+      if (!state.settings.gasWebAppUrl) return;
+      const res = await gasGet({ action: 'getBootstrap' });
+      if (!res || !res.ok) return;
+
+      if (res.settings) {
+        state.settings = { ...DEFAULT_SETTINGS, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
+        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      }
+      if (Array.isArray(res.frames) && res.frames.length) {
+        state.frames = res.frames;
+        saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+      }
+      if (Array.isArray(res.sizes) && res.sizes.length) {
+        state.sizes = res.sizes;
+        saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+      }
+      if (res.customers && typeof res.customers === 'object') {
+        state.customers = { ...state.customers, ...res.customers };
+        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+      }
+      if (Array.isArray(res.orders) && res.orders.length) {
+        state.orders = res.orders;
+        saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+      }
+
+      applyBrandingAndSettings();
+      renderFrameGallery();
+      renderSizeGallery();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+      if (state.currentRole === 'admin') renderAdminOrders();
+      if (state.currentRole === 'customer') renderCustomerOrders();
+    }
+
+    async function testGasConnection() {
+      const url = document.getElementById('set-gas-url').value.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('Enter a valid Google Apps Script Web App URL.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-test-gas');
+      btn.disabled = true; btn.textContent = 'Testing...';
+      state.settings.gasWebAppUrl = url;
+      const res = await gasGet({ action: 'ping' });
+      btn.disabled = false; btn.textContent = 'Test Connection';
+
+      if (res && res.ok) {
+        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        applyBrandingAndSettings();
+        showToast('Connected to Google Sheet Database!', 'success');
+      } else {
+        showToast('Connection failed. Ensure Web App access is set to "Anyone".', 'error');
+      }
+    }
+
+    async function pushAllToGoogleSheet() {
+      const url = document.getElementById('set-gas-url').value.trim();
+      if (!url) {
+        showToast('Please paste your Google Apps Script Web App URL first.', 'error');
+        return;
+      }
+      state.settings.gasWebAppUrl = url;
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+
+      const btn = document.getElementById('btn-sync-gas');
+      btn.disabled = true; btn.textContent = 'Syncing...';
+      const res = await gasPost({
+        action: 'fullSync',
+        settings: state.settings,
+        frames: state.frames,
+        sizes: state.sizes,
+        customers: state.customers,
+        orders: state.orders
+      });
+      btn.disabled = false; btn.textContent = 'Sync Now ☁️';
+
+      if (res && res.ok) {
+        applyBrandingAndSettings();
+        showToast('All data & Customer-Wise Summary synced to Google Sheet!', 'success');
+      } else {
+        showToast('Sync failed. Verify your Web App URL and deployment.', 'error');
+      }
+    }
+
+    // ==================== INITIALIZE ====================
+    window.addEventListener('load', async () => {
+      refreshSavedEmailBanner();
+      applyBrandingAndSettings();
+      renderFrameGallery();
+      renderSizeGallery();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+
+      if (state.settings.gasWebAppUrl) {
+        await syncFromGoogleSheet();
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const memCode = params.get('memory');
+      if (memCode) {
+        openMemoryView(memCode);
+      }
+    });
+  </script>
+</body>
+</html>
