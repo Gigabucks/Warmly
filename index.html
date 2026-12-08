@@ -521,6 +521,31 @@
         <!-- ADMIN TAB 3: STORE SETTINGS -->
         <div id="admin-view-settings" class="hidden space-y-4 fade-in">
 
+          <!-- Publish Admin Data into index.html (Common Data for All Customers Everywhere) -->
+          <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-2xl p-4 shadow-md space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold">Publish Admin Data into index.html</h3>
+                <p class="text-[11px] text-indigo-100 leading-relaxed mt-0.5">
+                  Save all your Admin Settings, Brand Logo, Frames, Sizes, UPI ID, Courier Charges, EmailJS &amp; Google Sheet URL directly inside <code class="bg-white/20 px-1 rounded">index.html</code> so every customer in any location sees the exact same store settings!
+                </p>
+              </div>
+              <span class="text-xl shrink-0">🚀</span>
+            </div>
+            <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-3 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
+              ⬇️ Download Updated index.html (With Admin Data)
+            </button>
+            <div class="grid grid-cols-2 gap-2 pt-0.5">
+              <button type="button" onclick="exportFullBackupJson()" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">
+                📤 Export Backup (.json)
+              </button>
+              <label class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold text-center cursor-pointer transition">
+                📥 Import Backup (.json)
+                <input type="file" accept=".json,application/json" onchange="importFullBackupJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
           <!-- Branding & Typography -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
             <h3 class="text-sm font-extrabold text-slate-800">Branding &amp; Message Font</h3>
@@ -823,8 +848,19 @@
 
   </div>
 
+  <!-- ==================== EMBEDDED ADMIN CONFIG (AUTO-UPDATED ON EXPORT) ==================== -->
+  <script id="embedded-admin-config">
+    window.__EMBEDDED_ADMIN_CONFIG__ = null;
+  </script>
+
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
   <script>
+    // Capture clean initial HTML before any dynamic DOM rendering so Admin can export an updated index.html
+    let PRISTINE_APP_HTML = '';
+    document.addEventListener('DOMContentLoaded', () => {
+      PRISTINE_APP_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    });
+
     // ==================== STORAGE KEYS & DEFAULTS ====================
     const STORAGE_KEYS = {
       SETTINGS: 'fc_settings_v3',
@@ -832,7 +868,8 @@
       SIZES: 'fc_sizes_v3',
       CUSTOMERS: 'fc_customers_v3',
       ORDERS: 'fc_orders_v3',
-      LAST_EMAIL: 'fc_last_email_v3'
+      LAST_EMAIL: 'fc_last_email_v3',
+      CONFIG_VERSION: 'fc_config_version_v3'
     };
 
     const DEFAULT_SETTINGS = {
@@ -852,11 +889,11 @@
       enableVoiceNote: true,
       publicUrl: '',
       // >>> PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL BELOW FOR ALL PHONES <<<
-      gasWebAppUrl: 'https://script.google.com/macros/s/AKfycby4qEtC_W-R9w3dCKYwdPVMUv-tR0EhA6DES_7o6Y6FdvY-0n0C0yOJaqVGG6lJjKwRQQ/exec',        // e.g. 'https://script.google.com/macros/s/AKfycb.../exec'
+      gasWebAppUrl: '',        // e.g. 'https://script.google.com/macros/s/AKfycb.../exec'
       // >>> PASTE YOUR 3 EMAILJS KEYS BELOW SO REAL OTP WORKS ON ALL CUSTOMERS' PHONES <<<
-      emailjsPublicKey: '',    // e.g. '5QOGDNmTnSzU_6psG'
-      emailjsServiceId: '',    // e.g. 'service_slzu29x'
-      emailjsTemplateId: '',   // e.g. 'template_juphvdx'
+      emailjsPublicKey: '',    // e.g. 'aBcDeFgHiJkLmNoPq'
+      emailjsServiceId: '',    // e.g. 'service_123456'
+      emailjsTemplateId: '',   // e.g. 'template_789012'
       termsText: '1. All custom photo frames are crafted to order and cannot be returned once printed.\n2. Please verify your uploaded photo, custom message, and shipping addresses before confirming payment.\n3. Courier charges depend on delivery location (Local, Other State, or International).\n4. Voice QR memories are playable on any smartphone camera.'
     };
 
@@ -902,6 +939,28 @@
         showToast('Device storage is full. Sync to Google Sheet or remove large uploads.', 'warning');
       }
     }
+
+    // Apply baked-in Admin Config from index.html automatically for all customers in all locations
+    (function applyEmbeddedAdminConfigIfNewer() {
+      const cfg = window.__EMBEDDED_ADMIN_CONFIG__;
+      if (!cfg || typeof cfg !== 'object') return;
+      const incomingVer = Number(cfg.configVersion || 0);
+      const appliedVer = Number(localStorage.getItem(STORAGE_KEYS.CONFIG_VERSION) || 0);
+      if (incomingVer > appliedVer || !localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
+        if (cfg.settings && typeof cfg.settings === 'object') {
+          saveJSON(STORAGE_KEYS.SETTINGS, { ...DEFAULT_SETTINGS, ...cfg.settings });
+        }
+        if (Array.isArray(cfg.frames) && cfg.frames.length) {
+          saveJSON(STORAGE_KEYS.FRAMES, cfg.frames);
+        }
+        if (Array.isArray(cfg.sizes) && cfg.sizes.length) {
+          saveJSON(STORAGE_KEYS.SIZES, cfg.sizes);
+        }
+        if (incomingVer) {
+          localStorage.setItem(STORAGE_KEYS.CONFIG_VERSION, String(incomingVer));
+        }
+      }
+    })();
 
     // ==================== INDEXEDDB FOR 10S QR VIDEOS ====================
     function openVideoDB() {
@@ -1040,6 +1099,138 @@
       }
       const sep = base.includes('?') ? '&' : '?';
       return `${base}${sep}memory=${encodeURIComponent(orderNumber)}`;
+    }
+
+    // ==================== PUBLISH ADMIN DATA TO INDEX.HTML & BACKUP ====================
+    function readSettingsFromFormIntoState() {
+      const waInput = document.getElementById('set-whatsapp');
+      if (!waInput) return;
+      const wa = waInput.value.replace(/\D/g, '');
+      state.settings = {
+        ...state.settings,
+        brandName: document.getElementById('set-brand-name').value.trim() || state.settings.brandName || 'FrameCraft Studio',
+        messageFont: document.getElementById('set-message-font').value || state.settings.messageFont,
+        messageFontSize: Math.max(14, Math.min(40, Number(document.getElementById('set-message-fontsize').value || 24))),
+        whatsappNumber: wa.length === 10 ? wa : state.settings.whatsappNumber,
+        upiId: document.getElementById('set-upi-id').value.trim() || state.settings.upiId || 'framecraft@upi',
+        storeState: document.getElementById('set-store-state').value.trim(),
+        storeCountry: document.getElementById('set-store-country').value.trim() || 'India',
+        courierLocal: document.getElementById('set-courier-local').value !== '' ? Number(document.getElementById('set-courier-local').value) : 0,
+        courierState: document.getElementById('set-courier-state').value !== '' ? Number(document.getElementById('set-courier-state').value) : 0,
+        courierIntl: document.getElementById('set-courier-intl').value !== '' ? Number(document.getElementById('set-courier-intl').value) : 0,
+        referralPoints: Number(document.getElementById('set-referral-points').value || 0),
+        enableVoiceNote: document.getElementById('set-enable-voice-note').checked,
+        publicUrl: document.getElementById('set-public-url').value.trim(),
+        gasWebAppUrl: document.getElementById('set-gas-url').value.trim(),
+        emailjsPublicKey: document.getElementById('set-emailjs-public-key').value.trim(),
+        emailjsServiceId: document.getElementById('set-emailjs-service-id').value.trim(),
+        emailjsTemplateId: document.getElementById('set-emailjs-template-id').value.trim(),
+        termsText: document.getElementById('set-terms-text').value.trim() || DEFAULT_SETTINGS.termsText
+      };
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+    }
+
+    function downloadPublishedIndexHtml() {
+      readSettingsFromFormIntoState();
+      applyBrandingAndSettings();
+
+      if (!PRISTINE_APP_HTML) {
+        showToast('Unable to prepare index.html template. Please refresh and try again.', 'error');
+        return;
+      }
+
+      const payload = {
+        configVersion: Date.now(),
+        settings: state.settings,
+        frames: state.frames,
+        sizes: state.sizes
+      };
+
+      // Escape closing tags safely so embedded JSON never breaks HTML script parsing
+      const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+      const replacement = `<script id="embedded-admin-config">\n    window.__EMBEDDED_ADMIN_CONFIG__ = ${safeJson};\n  <\/script>`;
+      const updatedHtml = PRISTINE_APP_HTML.replace(
+        /<script id="embedded-admin-config">[\s\S]*?<\/script>/,
+        () => replacement
+      );
+
+      const blob = new Blob([updatedHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showToast('Downloaded index.html with all Admin Settings, Frames & Sizes! Upload this file to GitHub.', 'success');
+    }
+
+    function exportFullBackupJson() {
+      readSettingsFromFormIntoState();
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        frames: state.frames,
+        sizes: state.sizes,
+        customers: state.customers,
+        orders: state.orders
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `FrameCraft_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup JSON exported!', 'success');
+    }
+
+    function importFullBackupJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.settings) {
+            state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+          }
+          if (Array.isArray(data.frames) && data.frames.length) {
+            state.frames = data.frames;
+            saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+          }
+          if (Array.isArray(data.sizes) && data.sizes.length) {
+            state.sizes = data.sizes;
+            saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+          }
+          if (data.customers && typeof data.customers === 'object') {
+            state.customers = { ...state.customers, ...data.customers };
+            saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+          }
+          if (Array.isArray(data.orders)) {
+            state.orders = data.orders;
+            saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+          }
+          applyBrandingAndSettings();
+          renderAdminFrames();
+          renderAdminSizes();
+          renderAdminOrders();
+          renderFrameGallery();
+          renderSizeGallery();
+          renderPreviewCanvas();
+          updatePriceBreakdown();
+          showToast('Backup restored successfully!', 'success');
+        } catch {
+          showToast('Invalid backup JSON file.', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     // ==================== BRANDING & SETTINGS APPLICATION ====================
@@ -1367,7 +1558,6 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          // Resize photo neatly for smooth mobile performance & storage
           const maxDim = 900;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -1572,7 +1762,6 @@
       const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
       const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
 
-      // Compute high-res canvas dimensions matching selected frame aspect ratio
       const ratio = (size.width || 8) / (size.height || 10);
       const baseH = 720;
       const W = Math.max(480, Math.min(840, Math.round(baseH * ratio)));
@@ -1589,14 +1778,12 @@
       ctx.fillStyle = frame.borderColor || '#1e293b';
       ctx.fillRect(0, 0, W, H);
 
-      // Subtle decorative texture/accents by frame style
       ctx.strokeStyle = frame.accentColor || '#fde68a';
       if (frame.style === 'ornate' || frame.style === 'festive') {
         ctx.lineWidth = 4;
         ctx.strokeRect(14, 14, W - 28, H - 28);
         ctx.lineWidth = 1.5;
         ctx.strokeRect(22, 22, W - 44, H - 44);
-        // Corner dots
         [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([cx, cy]) => {
           ctx.fillStyle = frame.accentColor || '#fde68a';
           ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
@@ -1640,7 +1827,6 @@
         ctx.fillText(`${size.width}×${size.height} in • ${frame.name}`, px + pw / 2, py + ph / 2 + 22);
       }
 
-      // Inner photo bevel
       ctx.strokeStyle = frame.accentColor || '#e2e8f0';
       ctx.lineWidth = 3;
       ctx.strokeRect(px, py, pw, ph);
@@ -1659,7 +1845,7 @@
         }
       }
 
-      // 4. Custom Message Text (Adjusted width if QR is present)
+      // 4. Custom Message Text
       const showQr = !!(state.audioData && state.settings.enableVoiceNote !== false);
       if (state.customMessage.trim()) {
         const fontSize = Math.max(14, Math.min(40, Number(state.settings.messageFontSize ?? 24)));
@@ -1789,7 +1975,6 @@
         let bakedAudio = false;
         let audioCtx = null;
 
-        // Bake recorded audio into the 10-second video stream
         if (state.audioData) {
           try {
             const resp = await fetch(state.audioData);
@@ -1832,7 +2017,6 @@
           const t = Math.min(1, elapsed / durationMs);
           progEl.textContent = `Generating QR Video ${Math.round(t * 100)}%`;
 
-          // Smooth Ken Burns zoom
           const scale = 1 + 0.08 * t;
           const dw = vCanvas.width * scale;
           const dh = vCanvas.height * scale;
@@ -1840,7 +2024,6 @@
           vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
           vCtx.drawImage(snapshot, (vCanvas.width - dw) / 2, (vCanvas.height - dh) / 2, dw, dh);
 
-          // Subtle animated waveform bar at bottom
           vCtx.fillStyle = 'rgba(255,255,255,0.65)';
           for (let i = 0; i < 12; i++) {
             const barH = 6 + Math.abs(Math.sin(t * 20 + i)) * 16;
@@ -1956,7 +2139,6 @@
         return null;
       }
 
-      // Save Sender Name to customer profile for "Welcome Back"
       const cust = state.customers[state.currentCustomerEmail];
       if (cust && fromAddress.name) {
         cust.senderName = fromAddress.name;
@@ -1969,7 +2151,6 @@
       const orderNumber = existing ? existing.orderNumber : (state.draftOrderNumber || generateOrderNumber());
       state.draftOrderNumber = orderNumber;
 
-      // Ensure canvas has final orderNumber QR drawn before exporting PNG
       renderPreviewCanvas();
       const finalImageData = document.getElementById('order-preview-canvas').toDataURL('image/png');
 
@@ -2047,7 +2228,6 @@
       renderPaymentQrCode(upiUri);
       document.getElementById('modal-payment').classList.remove('hidden');
 
-      // On mobile devices, automatically open the UPI payment app chooser while keeping the QR modal ready
       if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         setTimeout(() => launchUpiApp('upi'), 250);
       }
@@ -2144,7 +2324,6 @@
       order.updatedAt = Date.now();
       upsertOrder(order);
 
-      // Credit Referral Points to Referrer if applicable
       const cust = state.customers[state.currentCustomerEmail];
       if (cust && cust.referredBy && !cust.referralRewarded) {
         const referrer = Object.values(state.customers).find((c) => c.referralCode === cust.referredBy && c.email !== cust.email);
@@ -2863,29 +3042,7 @@
       const btn = document.getElementById('btn-save-settings');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving Settings...'; }
 
-      state.settings = {
-        ...state.settings,
-        brandName: document.getElementById('set-brand-name').value.trim() || 'FrameCraft Studio',
-        messageFont: document.getElementById('set-message-font').value,
-        messageFontSize: Math.max(14, Math.min(40, Number(document.getElementById('set-message-fontsize').value || 24))),
-        whatsappNumber: wa,
-        upiId: document.getElementById('set-upi-id').value.trim() || 'framecraft@upi',
-        storeState: document.getElementById('set-store-state').value.trim(),
-        storeCountry: document.getElementById('set-store-country').value.trim() || 'India',
-        courierLocal: document.getElementById('set-courier-local').value !== '' ? Number(document.getElementById('set-courier-local').value) : 0,
-        courierState: document.getElementById('set-courier-state').value !== '' ? Number(document.getElementById('set-courier-state').value) : 0,
-        courierIntl: document.getElementById('set-courier-intl').value !== '' ? Number(document.getElementById('set-courier-intl').value) : 0,
-        referralPoints: Number(document.getElementById('set-referral-points').value || 0),
-        enableVoiceNote: document.getElementById('set-enable-voice-note').checked,
-        publicUrl: document.getElementById('set-public-url').value.trim(),
-        gasWebAppUrl: document.getElementById('set-gas-url').value.trim(),
-        emailjsPublicKey: document.getElementById('set-emailjs-public-key').value.trim(),
-        emailjsServiceId: document.getElementById('set-emailjs-service-id').value.trim(),
-        emailjsTemplateId: document.getElementById('set-emailjs-template-id').value.trim(),
-        termsText: document.getElementById('set-terms-text').value.trim() || DEFAULT_SETTINGS.termsText
-      };
-
-      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      readSettingsFromFormIntoState();
       applyBrandingAndSettings();
       renderPreviewCanvas();
       updatePriceBreakdown();
@@ -2900,7 +3057,7 @@
         }
       } else {
         if (btn) { btn.disabled = false; btn.textContent = 'Save All Store Settings'; }
-        showToast('All store settings saved on this device!', 'success');
+        showToast('Settings saved! Tap "Download Updated index.html" to publish to all customers.', 'success');
       }
     }
 
@@ -2980,7 +3137,6 @@
       if (!state.settings.gasWebAppUrl) return null;
       const res = await gasPost({ action: 'saveSettings', settings: state.settings });
       if (res && res.ok && res.settings) {
-        // Keep returned Drive logo URL while preserving the active Web App URL
         state.settings = { ...state.settings, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
         saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
       }
