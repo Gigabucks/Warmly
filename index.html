@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>FrameCraft Studio — Mobile Order App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pure JS QR Code Generator (Zero CORS issues on Canvas) -->
@@ -532,6 +535,9 @@
               </div>
               <span class="text-xl shrink-0">🚀</span>
             </div>
+            <div id="unpublished-changes-banner" class="hidden bg-amber-400/20 border border-amber-300/60 rounded-xl px-3 py-2 text-[11px] text-amber-100 font-semibold">
+              ⚠️ You have new changes saved on this device. Tap <strong>Download Updated index.html</strong> below and replace your file on GitHub so all other mobiles see them!
+            </div>
             <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-3 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
               ⬇️ Download Updated index.html (With Admin Data)
             </button>
@@ -869,7 +875,8 @@
       CUSTOMERS: 'fc_customers_v3',
       ORDERS: 'fc_orders_v3',
       LAST_EMAIL: 'fc_last_email_v3',
-      CONFIG_VERSION: 'fc_config_version_v3'
+      CONFIG_VERSION: 'fc_config_version_v3',
+      CONFIG_HASH: 'fc_config_hash_v3'
     };
 
     const DEFAULT_SETTINGS = {
@@ -940,27 +947,72 @@
       }
     }
 
-    // Apply baked-in Admin Config from index.html automatically for all customers in all locations
-    (function applyEmbeddedAdminConfigIfNewer() {
-      const cfg = window.__EMBEDDED_ADMIN_CONFIG__;
-      if (!cfg || typeof cfg !== 'object') return;
-      const incomingVer = Number(cfg.configVersion || 0);
-      const appliedVer = Number(localStorage.getItem(STORAGE_KEYS.CONFIG_VERSION) || 0);
-      if (incomingVer > appliedVer || !localStorage.getItem(STORAGE_KEYS.SETTINGS)) {
-        if (cfg.settings && typeof cfg.settings === 'object') {
-          saveJSON(STORAGE_KEYS.SETTINGS, { ...DEFAULT_SETTINGS, ...cfg.settings });
-        }
-        if (Array.isArray(cfg.frames) && cfg.frames.length) {
-          saveJSON(STORAGE_KEYS.FRAMES, cfg.frames);
-        }
-        if (Array.isArray(cfg.sizes) && cfg.sizes.length) {
-          saveJSON(STORAGE_KEYS.SIZES, cfg.sizes);
-        }
-        if (incomingVer) {
-          localStorage.setItem(STORAGE_KEYS.CONFIG_VERSION, String(incomingVer));
-        }
+    // Fast deterministic hash so ANY edit in index.html (DEFAULT_SETTINGS or __EMBEDDED_ADMIN_CONFIG__)
+    // is immediately detected and applied on every customer's mobile, overriding stale browser cache.
+    function computeConfigHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
       }
-    })();
+      return (h >>> 0).toString(36) + '_' + str.length;
+    }
+
+    function resolveInitialStoreConfig() {
+      const cfg = (window.__EMBEDDED_ADMIN_CONFIG__ && typeof window.__EMBEDDED_ADMIN_CONFIG__ === 'object')
+        ? window.__EMBEDDED_ADMIN_CONFIG__
+        : null;
+
+      const fileSettings = {
+        ...DEFAULT_SETTINGS,
+        ...(cfg && cfg.settings && typeof cfg.settings === 'object' ? cfg.settings : {})
+      };
+      const fileFrames = (cfg && Array.isArray(cfg.frames) && cfg.frames.length)
+        ? JSON.parse(JSON.stringify(cfg.frames))
+        : JSON.parse(JSON.stringify(DEFAULT_FRAMES));
+      const fileSizes = (cfg && Array.isArray(cfg.sizes) && cfg.sizes.length)
+        ? JSON.parse(JSON.stringify(cfg.sizes))
+        : JSON.parse(JSON.stringify(DEFAULT_SIZES));
+
+      const incomingVer = cfg ? Number(cfg.configVersion || 0) : 0;
+      const fileHash = computeConfigHash(JSON.stringify({
+        v: incomingVer,
+        s: fileSettings,
+        f: fileFrames,
+        z: fileSizes
+      }));
+
+      let savedHash = '';
+      let hasSavedSettings = false;
+      try {
+        savedHash = localStorage.getItem(STORAGE_KEYS.CONFIG_HASH) || '';
+        hasSavedSettings = !!localStorage.getItem(STORAGE_KEYS.SETTINGS);
+      } catch {}
+
+      // If index.html was updated on GitHub (new hash) OR this is a brand-new mobile device,
+      // force-apply the latest config from index.html directly in memory AND update localStorage.
+      if (fileHash !== savedHash || !hasSavedSettings) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(fileSettings));
+          localStorage.setItem(STORAGE_KEYS.FRAMES, JSON.stringify(fileFrames));
+          localStorage.setItem(STORAGE_KEYS.SIZES, JSON.stringify(fileSizes));
+          localStorage.setItem(STORAGE_KEYS.CONFIG_HASH, fileHash);
+          if (incomingVer) {
+            localStorage.setItem(STORAGE_KEYS.CONFIG_VERSION, String(incomingVer));
+          }
+        } catch {}
+        return { settings: fileSettings, frames: fileFrames, sizes: fileSizes };
+      }
+
+      // Same index.html version: load any local edits saved on this device, falling back cleanly to file config
+      return {
+        settings: { ...fileSettings, ...loadJSON(STORAGE_KEYS.SETTINGS, {}) },
+        frames: loadJSON(STORAGE_KEYS.FRAMES, fileFrames),
+        sizes: loadJSON(STORAGE_KEYS.SIZES, fileSizes)
+      };
+    }
+
+    const INITIAL_STORE_CONFIG = resolveInitialStoreConfig();
 
     // ==================== INDEXEDDB FOR 10S QR VIDEOS ====================
     function openVideoDB() {
@@ -997,9 +1049,9 @@
 
     // ==================== APPLICATION STATE ====================
     const state = {
-      settings: { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_KEYS.SETTINGS, {}) },
-      frames: loadJSON(STORAGE_KEYS.FRAMES, DEFAULT_FRAMES),
-      sizes: loadJSON(STORAGE_KEYS.SIZES, DEFAULT_SIZES),
+      settings: INITIAL_STORE_CONFIG.settings,
+      frames: INITIAL_STORE_CONFIG.frames,
+      sizes: INITIAL_STORE_CONFIG.sizes,
       customers: loadJSON(STORAGE_KEYS.CUSTOMERS, {}),
       orders: loadJSON(STORAGE_KEYS.ORDERS, []),
 
@@ -1164,7 +1216,14 @@
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
+      document.getElementById('unpublished-changes-banner')?.classList.add('hidden');
       showToast('Downloaded index.html with all Admin Settings, Frames & Sizes! Upload this file to GitHub.', 'success');
+    }
+
+    function markLocalAdminChanges() {
+      if (!state.settings.gasWebAppUrl) {
+        document.getElementById('unpublished-changes-banner')?.classList.remove('hidden');
+      }
     }
 
     function exportFullBackupJson() {
@@ -2837,6 +2896,7 @@
         }
         saveJSON(STORAGE_KEYS.FRAMES, state.frames);
         syncFramesToGas();
+        markLocalAdminChanges();
         resetAdminFrameForm();
         renderAdminFrames();
         renderFrameGallery();
@@ -2862,6 +2922,7 @@
       state.frames = state.frames.filter((f) => f.id !== id);
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
       syncFramesToGas();
+      markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
       showToast('Frame deleted.', 'info');
@@ -2872,6 +2933,7 @@
       state.selectedFrameId = state.frames[0].id;
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
       syncFramesToGas();
+      markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
       showToast('Restored 12 default frames!', 'success');
@@ -2945,6 +3007,7 @@
         }
         saveJSON(STORAGE_KEYS.SIZES, state.sizes);
         syncSizesToGas();
+        markLocalAdminChanges();
         resetAdminSizeForm();
         renderAdminSizes();
         renderSizeGallery();
@@ -2969,6 +3032,7 @@
       state.sizes = state.sizes.filter((s) => s.id !== id);
       saveJSON(STORAGE_KEYS.SIZES, state.sizes);
       syncSizesToGas();
+      markLocalAdminChanges();
       renderAdminSizes();
       renderSizeGallery();
       showToast('Size deleted.', 'info');
@@ -2981,6 +3045,7 @@
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
       applyBrandingAndSettings();
       renderPreviewCanvas();
+      markLocalAdminChanges();
       if (state.settings.gasWebAppUrl) {
         const res = await syncSettingsToGas();
         if (res && res.ok) {
@@ -3001,6 +3066,7 @@
         state.settings.brandLogo = ev.target.result;
         saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
         applyBrandingAndSettings();
+        markLocalAdminChanges();
         if (state.settings.gasWebAppUrl) {
           const res = await syncSettingsToGas();
           showToast(res && res.ok ? 'Brand logo saved & synced to Google Sheet!' : 'Brand logo saved locally (Sheet sync failed).', res && res.ok ? 'success' : 'warning');
@@ -3015,6 +3081,7 @@
       state.settings.brandLogo = '';
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
       applyBrandingAndSettings();
+      markLocalAdminChanges();
       if (state.settings.gasWebAppUrl) {
         await syncSettingsToGas();
       }
@@ -3046,6 +3113,7 @@
       applyBrandingAndSettings();
       renderPreviewCanvas();
       updatePriceBreakdown();
+      markLocalAdminChanges();
 
       if (state.settings.gasWebAppUrl) {
         const res = await syncSettingsToGas();
@@ -3074,6 +3142,7 @@
       }
       state.settings.adminPassword = newPass;
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      markLocalAdminChanges();
       document.getElementById('admin-old-pass').value = '';
       document.getElementById('admin-new-pass').value = '';
       if (state.settings.gasWebAppUrl) {
@@ -3089,9 +3158,9 @@
       const base = (state.settings.gasWebAppUrl || '').trim();
       if (!base) return null;
       try {
-        const qs = new URLSearchParams(paramsObj).toString();
+        const qs = new URLSearchParams({ ...paramsObj, _t: Date.now() }).toString();
         const sep = base.includes('?') ? '&' : '?';
-        const resp = await fetch(`${base}${sep}${qs}`, { method: 'GET', redirect: 'follow' });
+        const resp = await fetch(`${base}${sep}${qs}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
         return await resp.json();
       } catch (err) {
         return { ok: false, error: err.message || 'Network error' };
