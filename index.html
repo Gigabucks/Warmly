@@ -376,7 +376,12 @@
             <p class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Admin Dashboard</p>
           </div>
         </div>
-        <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-bold transition">Logout</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="admin-cloud-pill" onclick="manualRefreshFromCloud()" title="Sync with Google Sheet" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300 transition">
+            🟠 Local
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-bold transition">Logout</button>
+        </div>
       </header>
 
       <!-- Admin Nav Tabs -->
@@ -390,6 +395,17 @@
 
         <!-- ADMIN TAB 1: ORDERS & CUSTOMER-WISE SUMMARY -->
         <div id="admin-view-orders" class="space-y-4 fade-in">
+          <!-- Live Order Sync Bar -->
+          <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-100 shadow-sm flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p id="admin-live-sync-label" class="text-[11px] font-bold text-slate-700 truncate">Orders Sync</p>
+              <p id="admin-last-synced-text" class="text-[10px] text-slate-400 truncate">Connect Google Sheet in Settings for live mobile orders</p>
+            </div>
+            <button id="btn-refresh-orders" type="button" onclick="manualRefreshFromCloud()" class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold transition">
+              🔄 Refresh
+            </button>
+          </div>
+
           <!-- KPI Stats -->
           <div class="grid grid-cols-4 gap-2">
             <div class="bg-white rounded-2xl p-2.5 text-center border border-slate-100 shadow-sm">
@@ -524,31 +540,51 @@
         <!-- ADMIN TAB 3: STORE SETTINGS -->
         <div id="admin-view-settings" class="hidden space-y-4 fade-in">
 
-          <!-- Publish Admin Data into index.html (Common Data for All Customers Everywhere) -->
+          <!-- LIVE CLOUD SYNC (Google Sheet) — No need to re-upload index.html after 1-time link -->
           <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-2xl p-4 shadow-md space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <h3 class="text-sm font-extrabold">Publish Admin Data into index.html</h3>
-                <p class="text-[11px] text-indigo-100 leading-relaxed mt-0.5">
-                  Save all your Admin Settings, Brand Logo, Frames, Sizes, UPI ID, Courier Charges, EmailJS &amp; Google Sheet URL directly inside <code class="bg-white/20 px-1 rounded">index.html</code> so every customer in any location sees the exact same store settings!
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-extrabold">Live Cloud Sync (All Mobiles &amp; Laptop)</h3>
+                  <span id="gas-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white">Local Only</span>
+                </div>
+                <p class="text-[11px] text-indigo-100 leading-relaxed mt-1">
+                  Link your <code class="bg-white/20 px-1 rounded">Code.js</code> Web App URL <strong>once</strong>. After that, every setting, frame, size &amp; customer order syncs live across all mobiles and your laptop automatically—no need to re-upload <code class="bg-white/20 px-1 rounded">index.html</code>!
                 </p>
               </div>
-              <span class="text-xl shrink-0">🚀</span>
+              <span class="text-xl shrink-0">☁️</span>
             </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-indigo-100 mb-1">Google Apps Script Web App URL</label>
+              <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl border border-white/25 bg-white text-slate-900 text-xs outline-none focus:ring-2 focus:ring-white/50" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-test-gas" type="button" onclick="testGasConnection()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold shadow-sm transition">Test Connection</button>
+              <button id="btn-sync-gas" type="button" onclick="pushAllToGoogleSheet()" class="py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold transition">Sync All Now ☁️</button>
+            </div>
+
             <div id="unpublished-changes-banner" class="hidden bg-amber-400/20 border border-amber-300/60 rounded-xl px-3 py-2 text-[11px] text-amber-100 font-semibold">
-              ⚠️ You have new changes saved on this device. Tap <strong>Download Updated index.html</strong> below and replace your file on GitHub so all other mobiles see them!
+              ⚠️ Connect your Google Sheet URL above so changes sync live to all mobiles automatically without re-uploading.
             </div>
-            <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-3 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
-              ⬇️ Download Updated index.html (With Admin Data)
-            </button>
-            <div class="grid grid-cols-2 gap-2 pt-0.5">
-              <button type="button" onclick="exportFullBackupJson()" class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">
-                📤 Export Backup (.json)
+
+            <div class="pt-1 border-t border-white/15 space-y-2">
+              <p class="text-[10px] text-indigo-100/90">
+                <strong>One-Time GitHub Setup:</strong> After testing your Web App URL above, tap below <strong>just once</strong> and upload to GitHub. Future changes will update live automatically!
+              </p>
+              <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
+                ⬇️ Download index.html (One-Time GitHub Setup)
               </button>
-              <label class="py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold text-center cursor-pointer transition">
-                📥 Import Backup (.json)
-                <input type="file" accept=".json,application/json" onchange="importFullBackupJson(event)" class="hidden" />
-              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="exportFullBackupJson()" class="py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">
+                  📤 Export Backup (.json)
+                </button>
+                <label class="py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold text-center cursor-pointer transition">
+                  📥 Import Backup (.json)
+                  <input type="file" accept=".json,application/json" onchange="importFullBackupJson(event)" class="hidden" />
+                </label>
+              </div>
             </div>
           </div>
 
@@ -650,25 +686,6 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Public Website URL (for Scannable QR Codes)</label>
               <input id="set-public-url" type="url" placeholder="https://yourstore.netlify.app/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
-            </div>
-          </div>
-
-          <!-- Google Sheets Database (Code.js) -->
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-slate-800">Google Sheet Database (Code.js)</h3>
-              <span id="gas-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Local Only</span>
-            </div>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              Deploy <code class="bg-slate-100 px-1 rounded">Code.js</code> in Google Apps Script as a Web App (Access: Anyone) and paste the Web App URL below.
-            </p>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Google Apps Script Web App URL</label>
-              <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <button id="btn-test-gas" type="button" onclick="testGasConnection()" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Test Connection</button>
-              <button id="btn-sync-gas" type="button" onclick="pushAllToGoogleSheet()" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">Sync Now ☁️</button>
             </div>
           </div>
 
@@ -1350,10 +1367,23 @@
       const gasBadge = document.getElementById('gas-status-badge');
       if (gasBadge) {
         const hasGas = !!(s.gasWebAppUrl && s.gasWebAppUrl.startsWith('http'));
-        gasBadge.textContent = hasGas ? 'Cloud Sheet Linked ✓' : 'Local Only';
+        gasBadge.textContent = hasGas ? 'Live Sync ON ✓' : 'Local Only';
         gasBadge.className = hasGas
-          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700'
-          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white';
+      }
+
+      const cloudPill = document.getElementById('admin-cloud-pill');
+      const liveLabel = document.getElementById('admin-live-sync-label');
+      if (cloudPill) {
+        const hasGas = !!(s.gasWebAppUrl && s.gasWebAppUrl.startsWith('http'));
+        cloudPill.textContent = hasGas ? '🟢 Live Cloud' : '🟠 Local Only';
+        cloudPill.className = hasGas
+          ? 'px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-[10px] font-bold text-emerald-300 transition'
+          : 'px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300 transition';
+        if (liveLabel) {
+          liveLabel.textContent = hasGas ? '🟢 Live Cloud Orders (Auto-syncing every 15s)' : '🟠 Local Mode Only';
+        }
       }
 
       const ejsBadge = document.getElementById('emailjs-status-badge');
@@ -1583,10 +1613,15 @@
       document.getElementById('screen-customer').classList.add('hidden');
       document.getElementById('screen-admin').classList.remove('hidden');
       switchAdminTab('orders');
+      startAdminAutoSync();
+      if (state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true });
+      }
       showToast('Welcome to Admin Dashboard', 'success');
     }
 
     function logout() {
+      stopAdminAutoSync();
       state.currentRole = null;
       state.currentCustomerEmail = null;
       document.getElementById('screen-customer').classList.add('hidden');
@@ -2242,14 +2277,13 @@
         audioData: voiceEnabled ? state.audioData : '',
         hasVideo: !!(voiceEnabled && state.videoBlob),
         videoHasBakedAudio: !!(voiceEnabled && state.videoHasBakedAudio),
-        paymentMethod: existing ? existing.paymentMethod : '',
-        referralCodeUsed: cust ? cust.referredBy : '',
+        referralCodeUsed: (cust && cust.referredBy) ? cust.referredBy : '',
         createdAt: existing ? existing.createdAt : Date.now(),
         updatedAt: Date.now()
       };
     }
 
-    function upsertOrder(order) {
+    async function upsertOrder(order) {
       const idx = state.orders.findIndex((o) => o.id === order.id);
       if (idx >= 0) state.orders[idx] = order;
       else state.orders.unshift(order);
@@ -2257,23 +2291,27 @@
       if (state.videoBlob) {
         saveOrderVideo(order.id, state.videoBlob);
       }
-      syncOrderToGas(order, state.videoBlob);
+      return await syncOrderToGas(order, state.videoBlob);
     }
 
-    function saveOrderAsDraft() {
+    async function saveOrderAsDraft() {
       const order = collectOrderData('Draft');
       if (!order) return;
-      upsertOrder(order);
       state.editingOrderId = order.id;
       document.getElementById('editing-draft-num').textContent = `#${order.orderNumber}`;
       document.getElementById('editing-draft-banner').classList.remove('hidden');
-      showToast(`Order #${order.orderNumber} saved as Draft!`, 'success');
+      showToast(`Saving Draft #${order.orderNumber}...`, 'info');
+      const res = await upsertOrder(order);
+      if (state.settings.gasWebAppUrl && res && !res.ok) {
+        showToast(`Draft #${order.orderNumber} saved on device (Cloud sync pending).`, 'warning');
+      } else {
+        showToast(`Order #${order.orderNumber} saved as Draft!`, 'success');
+      }
     }
 
-    function saveAndOpenPayment() {
+    async function saveAndOpenPayment() {
       const order = collectOrderData('Draft');
       if (!order) return;
-      upsertOrder(order);
       state.editingOrderId = order.id;
       state.pendingPaymentOrderId = order.id;
 
@@ -2286,6 +2324,9 @@
       const upiUri = buildUpiUri(order, 'upi');
       renderPaymentQrCode(upiUri);
       document.getElementById('modal-payment').classList.remove('hidden');
+
+      // Sync draft order to Google Sheet in background immediately
+      upsertOrder(order);
 
       if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         setTimeout(() => launchUpiApp('upi'), 250);
@@ -2369,19 +2410,23 @@
     function selectPaymentMethod(method) {
       state.selectedPaymentMethod = method;
       ['UPI', 'Card', 'NetBanking'].forEach((m) => {
-        document.getElementById(`pay-method-${m}`).className = m === method
-          ? 'py-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold'
-          : 'py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold';
+        const btn = document.getElementById(`pay-method-${m}`);
+        if (!btn) return;
+        btn.className = m === method
+          ? 'py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold'
+          : 'py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold';
       });
     }
 
-    function confirmPayment() {
+    async function confirmPayment() {
       const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
       if (!order) return;
       order.status = 'Paid';
       order.paymentMethod = state.selectedPaymentMethod;
       order.updatedAt = Date.now();
-      upsertOrder(order);
+
+      showToast('Confirming order & sending to store...', 'info');
+      const res = await upsertOrder(order);
 
       const cust = state.customers[state.currentCustomerEmail];
       if (cust && cust.referredBy && !cust.referralRewarded) {
@@ -2393,6 +2438,10 @@
           syncCustomerToGas(referrer);
           syncCustomerToGas(cust);
         }
+      }
+
+      if (state.settings.gasWebAppUrl && res && res.ok) {
+        showToast(`Order #${order.orderNumber} sent to store Admin! ✓`, 'success');
       }
 
       closePaymentModal();
@@ -2631,7 +2680,10 @@
           ? 'py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
           : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
       });
-      if (tab === 'orders') renderAdminOrders();
+      if (tab === 'orders') {
+        renderAdminOrders();
+        if (state.settings.gasWebAppUrl) syncFromGoogleSheet({ silent: true });
+      }
       if (tab === 'frames') { renderAdminFrames(); renderAdminSizes(); }
       if (tab === 'settings') applyBrandingAndSettings();
     }
@@ -2870,15 +2922,15 @@
       const category = document.getElementById('admin-frame-category').value;
       const borderColor = document.getElementById('admin-frame-border').value;
       const accentColor = document.getElementById('admin-frame-accent').value;
-      const urlInput = document.getElementById('admin-frame-url').value.trim();
       const fileInput = document.getElementById('admin-frame-file');
+      const urlVal = document.getElementById('admin-frame-url').value.trim();
 
       if (!name) {
         showToast('Please enter a frame name.', 'error');
         return;
       }
 
-      const commit = (imageData) => {
+      const commit = async (imageData) => {
         const existing = editId ? state.frames.find((x) => x.id === editId) : null;
         if (existing) {
           existing.name = name;
@@ -2895,48 +2947,65 @@
           });
         }
         saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-        syncFramesToGas();
         markLocalAdminChanges();
         resetAdminFrameForm();
         renderAdminFrames();
         renderFrameGallery();
-        showToast('Frame saved!', 'success');
+        if (state.settings.gasWebAppUrl) {
+          showToast('Saving frame to cloud...', 'info');
+          const res = await syncFramesToGas();
+          if (res && res.ok) {
+            showToast('Frame saved & live on all mobiles! ☁️', 'success');
+          } else {
+            showToast('Frame saved locally (Cloud sync failed).', 'warning');
+          }
+        } else {
+          showToast('Frame saved!', 'success');
+        }
       };
 
       if (fileInput.files && fileInput.files[0]) {
         const reader = new FileReader();
-        reader.onload = (e) => commit(e.target.result);
+        reader.onload = (ev) => commit(ev.target.result);
         reader.readAsDataURL(fileInput.files[0]);
-      } else if (urlInput) {
-        commit(urlInput);
+      } else if (urlVal) {
+        commit(urlVal);
       } else {
         commit(undefined);
       }
     }
 
-    function deleteAdminFrame(id) {
+    async function deleteAdminFrame(id) {
       if (state.frames.length <= 1) {
         showToast('At least one frame must remain.', 'warning');
         return;
       }
       state.frames = state.frames.filter((f) => f.id !== id);
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-      syncFramesToGas();
       markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
-      showToast('Frame deleted.', 'info');
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncFramesToGas();
+        showToast(res && res.ok ? 'Frame deleted & synced to all mobiles! ☁️' : 'Frame deleted locally.', res && res.ok ? 'info' : 'warning');
+      } else {
+        showToast('Frame deleted.', 'info');
+      }
     }
 
-    function resetDefaultFrames() {
+    async function resetDefaultFrames() {
       state.frames = JSON.parse(JSON.stringify(DEFAULT_FRAMES));
       state.selectedFrameId = state.frames[0].id;
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-      syncFramesToGas();
       markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
-      showToast('Restored 12 default frames!', 'success');
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncFramesToGas();
+        showToast(res && res.ok ? 'Restored 12 default frames & synced to all mobiles! ☁️' : 'Restored locally.', res && res.ok ? 'success' : 'warning');
+      } else {
+        showToast('Restored 12 default frames!', 'success');
+      }
     }
 
     // Sizes CRUD
@@ -2992,12 +3061,12 @@
       const price = Number(document.getElementById('admin-size-price').value);
       const fileInput = document.getElementById('admin-size-sample');
 
-      if (!name || !width || !height || isNaN(price)) {
-        showToast('Enter valid size name, width, height, and price.', 'error');
+      if (!name || !width || !height || isNaN(price) || price < 0) {
+        showToast('Please enter valid size name, width, height, and price.', 'error');
         return;
       }
 
-      const commit = (sampleImage) => {
+      const commit = async (sampleImage) => {
         const existing = editId ? state.sizes.find((x) => x.id === editId) : null;
         if (existing) {
           existing.name = name; existing.width = width; existing.height = height; existing.price = price;
@@ -3006,36 +3075,49 @@
           state.sizes.push({ id: 'sz_' + Date.now(), name, width, height, price, sampleImage: sampleImage || '' });
         }
         saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-        syncSizesToGas();
         markLocalAdminChanges();
         resetAdminSizeForm();
         renderAdminSizes();
         renderSizeGallery();
         updatePriceBreakdown();
-        showToast('Frame size saved!', 'success');
+        if (state.settings.gasWebAppUrl) {
+          showToast('Saving size to cloud...', 'info');
+          const res = await syncSizesToGas();
+          if (res && res.ok) {
+            showToast('Frame size saved & live on all mobiles! ☁️', 'success');
+          } else {
+            showToast('Size saved locally (Cloud sync failed).', 'warning');
+          }
+        } else {
+          showToast('Frame size saved!', 'success');
+        }
       };
 
       if (fileInput.files && fileInput.files[0]) {
         const reader = new FileReader();
-        reader.onload = (e) => commit(e.target.result);
+        reader.onload = (ev) => commit(ev.target.result);
         reader.readAsDataURL(fileInput.files[0]);
       } else {
         commit(undefined);
       }
     }
 
-    function deleteAdminSize(id) {
+    async function deleteAdminSize(id) {
       if (state.sizes.length <= 1) {
         showToast('At least one frame size must remain.', 'warning');
         return;
       }
       state.sizes = state.sizes.filter((s) => s.id !== id);
       saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-      syncSizesToGas();
       markLocalAdminChanges();
       renderAdminSizes();
       renderSizeGallery();
-      showToast('Size deleted.', 'info');
+      if (state.settings.gasWebAppUrl) {
+        const res = await syncSizesToGas();
+        showToast(res && res.ok ? 'Size deleted & synced to all mobiles! ☁️' : 'Size deleted locally.', res && res.ok ? 'info' : 'warning');
+      } else {
+        showToast('Size deleted.', 'info');
+      }
     }
 
     // ==================== ADMIN: SETTINGS & PASSWORD ====================
@@ -3213,11 +3295,54 @@
     }
     async function syncFramesToGas() {
       if (!state.settings.gasWebAppUrl) return null;
-      return await gasPost({ action: 'saveFrames', frames: state.frames });
+      const res = await gasPost({ action: 'saveFrames', frames: state.frames });
+      if (res && res.ok && Array.isArray(res.frames) && res.frames.length) {
+        state.frames = res.frames;
+        saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+      }
+      return res;
     }
     async function syncSizesToGas() {
       if (!state.settings.gasWebAppUrl) return null;
-      return await gasPost({ action: 'saveSizes', sizes: state.sizes });
+      const res = await gasPost({ action: 'saveSizes', sizes: state.sizes });
+      if (res && res.ok && Array.isArray(res.sizes) && res.sizes.length) {
+        state.sizes = res.sizes;
+        saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+      }
+      return res;
+    }
+
+    let adminAutoSyncTimer = null;
+    let isCloudSyncing = false;
+
+    function startAdminAutoSync() {
+      stopAdminAutoSync();
+      if (!state.settings.gasWebAppUrl) return;
+      adminAutoSyncTimer = setInterval(() => {
+        if (state.currentRole === 'admin' && !document.hidden) {
+          syncFromGoogleSheet({ silent: true, notifyNewOrders: true });
+        }
+      }, 15000);
+    }
+
+    function stopAdminAutoSync() {
+      if (adminAutoSyncTimer) {
+        clearInterval(adminAutoSyncTimer);
+        adminAutoSyncTimer = null;
+      }
+    }
+
+    async function manualRefreshFromCloud() {
+      if (!state.settings.gasWebAppUrl) {
+        switchAdminTab('settings');
+        showToast('Paste your Google Sheet Web App URL to enable live sync.', 'info');
+        return;
+      }
+      const btn = document.getElementById('btn-refresh-orders');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      const ok = await syncFromGoogleSheet({ silent: false, notifyNewOrders: false });
+      if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh'; }
+      if (ok) showToast('Synced latest orders & settings from Google Sheet! ✓', 'success');
     }
 
     async function sendTestEmailJS() {
@@ -3240,12 +3365,12 @@
       }
 
       const btn = document.getElementById('btn-test-emailjs');
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
       try {
         emailjs.init({ publicKey });
         const testOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const brand = document.getElementById('set-brand-name').value.trim() || 'FrameCraft Studio';
+        const brand = document.getElementById('set-brand-name').value.trim() || state.settings.brandName || 'FrameCraft Studio';
         await emailjs.send(serviceId, templateId, {
           to_email: testEmail,
           email: testEmail,
@@ -3253,51 +3378,78 @@
           otp_code: testOtp,
           passcode: testOtp,
           otp: testOtp,
-          message: `Your 6-digit login OTP for ${brand} is: ${testOtp}`,
+          message: `Your test 6-digit OTP for ${brand} is: ${testOtp}`,
           brand_name: brand
         });
-        showToast(`Test OTP (${testOtp}) sent to ${testEmail}!`, 'success');
+        showToast(`Test OTP (${testOtp}) sent to ${testEmail}! Check your inbox.`, 'success');
       } catch (err) {
         showToast(`EmailJS test failed: ${err?.text || err?.message || 'Check your keys & template.'}`, 'error');
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Send Test OTP';
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Test OTP'; }
       }
     }
 
-    async function syncFromGoogleSheet() {
-      if (!state.settings.gasWebAppUrl) return;
-      const res = await gasGet({ action: 'getBootstrap' });
-      if (!res || !res.ok) return;
+    async function syncFromGoogleSheet({ silent = true, notifyNewOrders = false } = {}) {
+      if (!state.settings.gasWebAppUrl || isCloudSyncing) return false;
+      isCloudSyncing = true;
+      try {
+        const res = await gasGet({ action: 'getBootstrap' });
+        if (!res || !res.ok) {
+          if (!silent) showToast(`Cloud sync failed: ${res?.error || 'Check Web App URL'}`, 'error');
+          return false;
+        }
 
-      if (res.settings) {
-        state.settings = { ...DEFAULT_SETTINGS, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
-        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-      }
-      if (Array.isArray(res.frames) && res.frames.length) {
-        state.frames = res.frames;
-        saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-      }
-      if (Array.isArray(res.sizes) && res.sizes.length) {
-        state.sizes = res.sizes;
-        saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-      }
-      if (res.customers && typeof res.customers === 'object') {
-        state.customers = { ...state.customers, ...res.customers };
-        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
-      }
-      if (Array.isArray(res.orders) && res.orders.length) {
-        state.orders = res.orders;
-        saveJSON(STORAGE_KEYS.ORDERS, state.orders);
-      }
+        const prevOrderIds = new Set(state.orders.map((o) => o.id));
 
-      applyBrandingAndSettings();
-      renderFrameGallery();
-      renderSizeGallery();
-      renderPreviewCanvas();
-      updatePriceBreakdown();
-      if (state.currentRole === 'admin') renderAdminOrders();
-      if (state.currentRole === 'customer') renderCustomerOrders();
+        if (res.settings) {
+          state.settings = { ...DEFAULT_SETTINGS, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        }
+        if (Array.isArray(res.frames) && res.frames.length) {
+          state.frames = res.frames;
+          saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+        }
+        if (Array.isArray(res.sizes) && res.sizes.length) {
+          state.sizes = res.sizes;
+          saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+        }
+        if (res.customers && typeof res.customers === 'object') {
+          state.customers = { ...state.customers, ...res.customers };
+          saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+        }
+        if (Array.isArray(res.orders)) {
+          const newOrders = res.orders.filter((o) => !prevOrderIds.has(o.id));
+          state.orders = res.orders;
+          saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+          if (notifyNewOrders && newOrders.length > 0 && state.currentRole === 'admin') {
+            showToast(`🔔 ${newOrders.length} new customer order(s) received!`, 'success');
+          }
+        }
+
+        const syncedEl = document.getElementById('admin-last-synced-text');
+        if (syncedEl) {
+          syncedEl.textContent = `Last synced: ${new Date().toLocaleTimeString()} • Auto-refresh ON`;
+        }
+
+        refreshSavedEmailBanner();
+        applyBrandingAndSettings();
+        renderFrameGallery();
+        renderSizeGallery();
+        renderPreviewCanvas();
+        updatePriceBreakdown();
+        if (state.currentRole === 'admin') {
+          renderAdminOrders();
+          renderAdminFrames();
+          renderAdminSizes();
+        }
+        if (state.currentRole === 'customer') {
+          renderCustomerOrders();
+          renderReferTab();
+        }
+        return true;
+      } finally {
+        isCloudSyncing = false;
+      }
     }
 
     async function testGasConnection() {
@@ -3315,7 +3467,8 @@
       if (res && res.ok) {
         saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
         applyBrandingAndSettings();
-        showToast('Connected to Google Sheet Database!', 'success');
+        startAdminAutoSync();
+        showToast('Connected to Google Sheet Database! Live sync is now ON.', 'success');
       } else {
         showToast('Connection failed. Ensure Web App access is set to "Anyone".', 'error');
       }
@@ -3351,6 +3504,12 @@
     }
 
     // ==================== INITIALIZE ====================
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true, notifyNewOrders: state.currentRole === 'admin' });
+      }
+    });
+
     window.addEventListener('load', async () => {
       refreshSavedEmailBanner();
       applyBrandingAndSettings();
@@ -3360,7 +3519,7 @@
       updatePriceBreakdown();
 
       if (state.settings.gasWebAppUrl) {
-        await syncFromGoogleSheet();
+        await syncFromGoogleSheet({ silent: true });
       }
 
       const params = new URLSearchParams(window.location.search);
