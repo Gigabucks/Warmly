@@ -397,6 +397,25 @@
 
         <!-- ADMIN TAB 1: ORDERS & CUSTOMER-WISE SUMMARY -->
         <div id="admin-view-orders" class="space-y-4 fade-in">
+          <!-- Shareable Customer Mobile Link Bar -->
+          <div id="admin-share-link-bar" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl p-3.5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold">📱 Share Customer Mobile Link</p>
+                <p id="admin-share-link-hint" class="text-[10px] text-indigo-100 truncate">No script needed on mobile — all Admin updates reflect live!</p>
+              </div>
+              <span id="admin-share-link-badge" class="shrink-0 text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/20">Live</span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="copyCustomerStoreLink()" class="flex-1 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-[11px] font-extrabold transition">
+                📋 Copy Mobile Link
+              </button>
+              <button type="button" onclick="shareCustomerStoreLinkWhatsApp()" class="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-extrabold transition">
+                📲 Share on WhatsApp
+              </button>
+            </div>
+          </div>
+
           <!-- Live Order Sync Bar -->
           <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-100 shadow-sm flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -573,10 +592,18 @@
 
             <div class="pt-1 border-t border-white/15 space-y-2">
               <p class="text-[10px] text-indigo-100/90">
-                <strong>One-Time GitHub Setup:</strong> After testing your Web App URL above, tap below <strong>just once</strong> and upload to GitHub. Future changes will update live automatically!
+                <strong>Share With Customers:</strong> Tap below to copy your live GitHub Customer Link—no script upload needed on any mobile! (Or download <code class="bg-white/20 px-1 rounded">index.html</code> once to bake the URL directly into your clean GitHub link.)
               </p>
-              <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
-                ⬇️ Download index.html (One-Time GitHub Setup)
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="copyCustomerStoreLink()" class="py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-extrabold shadow-sm transition">
+                  📋 Copy Customer Link
+                </button>
+                <button type="button" onclick="shareCustomerStoreLinkWhatsApp()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold shadow-sm transition">
+                  📲 WhatsApp Link
+                </button>
+              </div>
+              <button type="button" onclick="downloadPublishedIndexHtml()" class="w-full py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">
+                ⬇️ Download index.html (Optional One-Time GitHub Bake)
               </button>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="exportFullBackupJson()" class="py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">
@@ -1033,6 +1060,33 @@
 
     const INITIAL_STORE_CONFIG = resolveInitialStoreConfig();
 
+    // ==================== AUTO-CONNECT CLOUD URL FROM SHARED GITHUB LINK ====================
+    function extractGasScriptId(url) {
+      const m = String(url || '').trim().match(/\/macros\/s\/([^/?#]+)\/exec/i);
+      return m ? m[1] : '';
+    }
+
+    function resolveGasUrlFromLocation() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const shortId = (params.get('s') || '').trim();
+        if (shortId && /^[a-zA-Z0-9_-]{20,}$/.test(shortId)) {
+          return `https://script.google.com/macros/s/${shortId}/exec`;
+        }
+        const directDb = (params.get('db') || '').trim();
+        if (directDb && directDb.startsWith('https://script.google.com/')) {
+          return directDb;
+        }
+      } catch {}
+      return '';
+    }
+
+    const LINK_GAS_URL = resolveGasUrlFromLocation();
+    if (LINK_GAS_URL) {
+      INITIAL_STORE_CONFIG.settings.gasWebAppUrl = LINK_GAS_URL;
+      saveJSON(STORAGE_KEYS.SETTINGS, INITIAL_STORE_CONFIG.settings);
+    }
+
     // ==================== INDEXEDDB FOR 10S QR VIDEOS ====================
     function openVideoDB() {
       return new Promise((resolve, reject) => {
@@ -1169,7 +1223,47 @@
         base = window.location.href.split('?')[0].split('#')[0];
       }
       const sep = base.includes('?') ? '&' : '?';
-      return `${base}${sep}memory=${encodeURIComponent(orderNumber)}`;
+      const scriptId = extractGasScriptId(state.settings.gasWebAppUrl);
+      const syncParam = scriptId ? `&s=${encodeURIComponent(scriptId)}` : '';
+      return `${base}${sep}memory=${encodeURIComponent(orderNumber)}${syncParam}`;
+    }
+
+    function getCustomerStoreLink() {
+      let base = (state.settings.publicUrl || '').trim();
+      if (!base) {
+        base = window.location.href.split('?')[0].split('#')[0];
+      }
+      const gasUrl = (state.settings.gasWebAppUrl || '').trim();
+      const scriptId = extractGasScriptId(gasUrl);
+      if (!scriptId) return base;
+      // If the URL is already baked into DEFAULT_SETTINGS, the clean GitHub link already syncs
+      if (extractGasScriptId(DEFAULT_SETTINGS.gasWebAppUrl) === scriptId) {
+        return base;
+      }
+      const sep = base.includes('?') ? '&' : '?';
+      return `${base}${sep}s=${encodeURIComponent(scriptId)}`;
+    }
+
+    function copyCustomerStoreLink() {
+      if (!state.settings.gasWebAppUrl) {
+        switchAdminTab('settings');
+        showToast('First paste & test your Google Sheet Web App URL in Settings!', 'warning');
+        return;
+      }
+      const link = getCustomerStoreLink();
+      copyTextToClipboard(link, 'Live Customer Mobile Link copied! Share it with customers.');
+    }
+
+    function shareCustomerStoreLinkWhatsApp() {
+      if (!state.settings.gasWebAppUrl) {
+        switchAdminTab('settings');
+        showToast('First paste & test your Google Sheet Web App URL in Settings!', 'warning');
+        return;
+      }
+      const link = getCustomerStoreLink();
+      const brand = state.settings.brandName || 'FrameCraft Studio';
+      const msg = encodeURIComponent(`Order your custom photo frame on *${brand}*! Upload your photo & place your order directly on mobile:\n${link}`);
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
     }
 
     // ==================== PUBLISH ADMIN DATA TO INDEX.HTML & BACKUP ====================
@@ -1385,6 +1479,18 @@
       const custSyncBtn = document.getElementById('btn-cust-sync');
       if (custSyncBtn) {
         custSyncBtn.classList.toggle('hidden', !hasGasLive);
+      }
+
+      const shareHint = document.getElementById('admin-share-link-hint');
+      const shareBadge = document.getElementById('admin-share-link-badge');
+      if (shareHint && shareBadge) {
+        if (hasGasLive) {
+          shareHint.textContent = 'Share this GitHub link — all Admin updates reflect live on mobile!';
+          shareBadge.textContent = '🟢 Live Sync';
+        } else {
+          shareHint.textContent = 'Connect Google Sheet URL in Settings once to enable live mobile link.';
+          shareBadge.textContent = '⚠️ Setup Needed';
+        }
       }
 
       const cloudPill = document.getElementById('admin-cloud-pill');
@@ -3322,13 +3428,15 @@
     }
 
     let adminAutoSyncTimer = null;
+    let customerAutoSyncTimer = null;
     let isCloudSyncing = false;
 
     function startAdminAutoSync() {
       stopAdminAutoSync();
       if (!state.settings.gasWebAppUrl) return;
       adminAutoSyncTimer = setInterval(() => {
-        if (state.currentRole === 'admin' && !document.hidden) {
+        const editingSettings = !document.getElementById('admin-view-settings').classList.contains('hidden');
+        if (state.currentRole === 'admin' && !document.hidden && !editingSettings) {
           syncFromGoogleSheet({ silent: true, notifyNewOrders: true });
         }
       }, 15000);
@@ -3339,6 +3447,16 @@
         clearInterval(adminAutoSyncTimer);
         adminAutoSyncTimer = null;
       }
+    }
+
+    function startCustomerAutoSync() {
+      if (customerAutoSyncTimer) clearInterval(customerAutoSyncTimer);
+      if (!state.settings.gasWebAppUrl) return;
+      customerAutoSyncTimer = setInterval(() => {
+        if (state.currentRole !== 'admin' && !document.hidden) {
+          syncFromGoogleSheet({ silent: true, notifyNewOrders: false });
+        }
+      }, 30000);
     }
 
     async function manualRefreshFromCloud() {
@@ -3541,6 +3659,7 @@
 
       if (state.settings.gasWebAppUrl) {
         await syncFromGoogleSheet({ silent: true });
+        startCustomerAutoSync();
       }
 
       const params = new URLSearchParams(window.location.search);
