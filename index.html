@@ -124,7 +124,8 @@
       </div>
 
       <!-- Bottom Terms & Conditions Link -->
-      <div class="text-center pb-2 pt-3">
+      <div class="text-center pb-2 pt-3 space-y-1">
+        <p id="login-cloud-status" class="text-[10px] font-semibold text-slate-400"></p>
         <button onclick="openTermsModal()" class="text-[11px] text-slate-400 hover:text-indigo-600 underline underline-offset-2 transition">
           Terms &amp; Conditions — Click here to view
         </button>
@@ -143,6 +144,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-cust-sync" onclick="manualCustomerSync()" title="Refresh Latest Prices & Frames" class="hidden w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm hover:bg-indigo-100 transition">🔄</button>
           <button onclick="openWhatsAppCare()" title="Customer Care WhatsApp" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base hover:bg-emerald-100 transition">💬</button>
           <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-bold transition">Logout</button>
         </div>
@@ -1373,6 +1375,18 @@
           : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 text-white';
       }
 
+      const hasGasLive = !!(s.gasWebAppUrl && s.gasWebAppUrl.startsWith('http'));
+      const loginCloudStatus = document.getElementById('login-cloud-status');
+      if (loginCloudStatus) {
+        loginCloudStatus.textContent = hasGasLive
+          ? '🟢 Live Store Sync Connected'
+          : '🟠 Offline Mode (Connect Google Sheet in Admin to sync prices across mobiles)';
+      }
+      const custSyncBtn = document.getElementById('btn-cust-sync');
+      if (custSyncBtn) {
+        custSyncBtn.classList.toggle('hidden', !hasGasLive);
+      }
+
       const cloudPill = document.getElementById('admin-cloud-pill');
       const liveLabel = document.getElementById('admin-live-sync-label');
       if (cloudPill) {
@@ -1590,20 +1604,48 @@
       renderPreviewCanvas();
       updatePriceBreakdown();
       renderReferTab();
+      if (state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true });
+      }
+    }
+    // ==================== CUSTOMER TABS ====================
+    function switchCustomerTab(tab) {
+      ['create', 'orders', 'refer'].forEach((t) => {
+        document.getElementById(`cust-view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`cust-tab-${t}`).className = t === tab
+          ? 'py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
+      });
+      if (tab === 'orders') renderCustomerOrders();
+      if (tab === 'refer') renderReferTab();
+      if (state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true });
+      }
     }
 
-    // ==================== AUTH: ADMIN LOGIN ====================
+    async function manualCustomerSync() {
+      if (!state.settings.gasWebAppUrl) return;
+      const btn = document.getElementById('btn-cust-sync');
+      if (btn) btn.disabled = true;
+      const ok = await syncFromGoogleSheet({ silent: false });
+      if (btn) btn.disabled = false;
+      if (ok) showToast('Latest frame sizes & courier charges loaded! ✓', 'success');
+    }
+
+    // ==================== AUTH: ADMIN LOGIN & LOGOUT ====================
     function openAdminLoginModal() {
       document.getElementById('admin-password-input').value = '';
       document.getElementById('modal-admin-login').classList.remove('hidden');
-      setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+      setTimeout(() => document.getElementById('admin-password-input').focus(), 60);
     }
+
     function closeAdminLoginModal() {
       document.getElementById('modal-admin-login').classList.add('hidden');
     }
+
     function loginAsAdmin() {
-      const pass = document.getElementById('admin-password-input').value;
-      if (pass !== state.settings.adminPassword) {
+      const entered = document.getElementById('admin-password-input').value;
+      if (entered !== state.settings.adminPassword) {
         showToast('Incorrect admin password.', 'error');
         return;
       }
@@ -1612,12 +1654,10 @@
       document.getElementById('screen-login').classList.add('hidden');
       document.getElementById('screen-customer').classList.add('hidden');
       document.getElementById('screen-admin').classList.remove('hidden');
+      applyBrandingAndSettings();
       switchAdminTab('orders');
       startAdminAutoSync();
-      if (state.settings.gasWebAppUrl) {
-        syncFromGoogleSheet({ silent: true });
-      }
-      showToast('Welcome to Admin Dashboard', 'success');
+      showToast('Logged in to Admin Dashboard.', 'success');
     }
 
     function logout() {
@@ -1632,19 +1672,7 @@
       showToast('Logged out.', 'info');
     }
 
-    // ==================== CUSTOMER TABS ====================
-    function switchCustomerTab(tab) {
-      ['create', 'orders', 'refer'].forEach((t) => {
-        document.getElementById(`cust-view-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`cust-tab-${t}`).className = t === tab
-          ? 'py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
-          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
-      });
-      if (tab === 'orders') renderCustomerOrders();
-      if (tab === 'refer') renderReferTab();
-    }
-
-    // ==================== CUSTOMER: PHOTO, FRAMES & SIZES ====================
+    // ==================== CUSTOMER ORDER EDITOR: PHOTO & FRAMES ====================
     function handleCustomerPhotoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1652,28 +1680,11 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 900;
-          let w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            const r = Math.min(maxDim / w, maxDim / h);
-            w = Math.round(w * r);
-            h = Math.round(h * r);
-          }
-          const tmp = document.createElement('canvas');
-          tmp.width = w; tmp.height = h;
-          tmp.getContext('2d').drawImage(img, 0, 0, w, h);
-          const compressed = tmp.toDataURL('image/jpeg', 0.85);
-          const finalImg = new Image();
-          finalImg.onload = () => {
-            state.uploadedPhotoData = compressed;
-            state.uploadedPhotoImg = finalImg;
-            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
-            renderPreviewCanvas();
-            if (state.audioData && state.settings.enableVoiceNote !== false) {
-              generateHidden10sVideo();
-            }
-          };
-          finalImg.src = compressed;
+          state.uploadedPhotoData = ev.target.result;
+          state.uploadedPhotoImg = img;
+          document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+          renderPreviewCanvas();
+          showToast('Photo uploaded!', 'success');
         };
         img.src = ev.target.result;
       };
@@ -1689,19 +1700,17 @@
       state.selectedFrameId = frameId;
       renderFrameGallery();
       renderPreviewCanvas();
-      if (state.audioData && state.settings.enableVoiceNote !== false) {
-        generateHidden10sVideo();
-      }
     }
 
     function renderFrameGallery() {
       const cats = ['All', 'Classic', 'Festive', 'Romantic', 'Polaroid', 'Custom'];
       const catBar = document.getElementById('cust-frame-categories');
       catBar.innerHTML = cats.map((c) => {
-        const count = c === 'All' ? state.frames.length : state.frames.filter((f) => (f.category || 'Custom') === c).length;
-        if (c === 'Custom' && count === 0) return '';
+        const count = c === 'All'
+          ? state.frames.length
+          : state.frames.filter((f) => (f.category || 'Custom') === c).length;
         const active = state.custFrameCategory === c;
-        return `<button onclick="setCustomerFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${c} (${count})</button>`;
+        return `<button type="button" onclick="setCustomerFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${c} (${count})</button>`;
       }).join('');
 
       const list = state.custFrameCategory === 'All'
@@ -1711,7 +1720,7 @@
       const selectedFrame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
       if (selectedFrame) {
         state.selectedFrameId = selectedFrame.id;
-        document.getElementById('selected-frame-label').textContent = `${selectedFrame.name} (${selectedFrame.category})`;
+        document.getElementById('selected-frame-label').textContent = `${selectedFrame.name} (${selectedFrame.category || 'Custom'})`;
       }
 
       const gallery = document.getElementById('cust-frame-gallery');
@@ -3407,10 +3416,16 @@
         }
         if (Array.isArray(res.frames) && res.frames.length) {
           state.frames = res.frames;
+          if (!state.frames.some((f) => f.id === state.selectedFrameId)) {
+            state.selectedFrameId = state.frames[0].id;
+          }
           saveJSON(STORAGE_KEYS.FRAMES, state.frames);
         }
         if (Array.isArray(res.sizes) && res.sizes.length) {
           state.sizes = res.sizes;
+          if (!state.sizes.some((s) => s.id === state.selectedSizeId)) {
+            state.selectedSizeId = state.sizes[0].id;
+          }
           saveJSON(STORAGE_KEYS.SIZES, state.sizes);
         }
         if (res.customers && typeof res.customers === 'object') {
@@ -3480,6 +3495,7 @@
         showToast('Please paste your Google Apps Script Web App URL first.', 'error');
         return;
       }
+      readSettingsFromFormIntoState();
       state.settings.gasWebAppUrl = url;
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
 
@@ -3493,7 +3509,7 @@
         customers: state.customers,
         orders: state.orders
       });
-      btn.disabled = false; btn.textContent = 'Sync Now ☁️';
+      btn.disabled = false; btn.textContent = 'Sync All Now ☁️';
 
       if (res && res.ok) {
         applyBrandingAndSettings();
@@ -3506,6 +3522,11 @@
     // ==================== INITIALIZE ====================
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true, notifyNewOrders: state.currentRole === 'admin' });
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (state.settings.gasWebAppUrl) {
         syncFromGoogleSheet({ silent: true, notifyNewOrders: state.currentRole === 'admin' });
       }
     });
