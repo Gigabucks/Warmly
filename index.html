@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>FrameCraft Studio — Mobile Order App</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pure JS QR Code Generator (Zero CORS issues on Canvas) -->
@@ -12,9 +13,9 @@
   <!-- EmailJS SDK for Real Email OTP -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <!-- Google Fonts for UI & Customizable Frame Messages -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=Lora:ital,wght@0,600;1,600&amp;family=Pacifico&amp;family=Playfair+Display:wght@600;700&amp;family=Poppins:wght@500;600;700&amp;family=Roboto+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&family=Lora:ital,wght@0,600;1,600&family=Pacifico&family=Playfair+Display:wght@600;700&family=Poppins:wght@500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <style>
     body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -24,7 +25,7 @@
     @keyframes pulseRing { 0% { transform: scale(0.95); opacity: 0.7; } 50% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.7; } }
     .recording-pulse { animation: pulseRing 1.1s infinite ease-in-out; }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.left-1\/2{left:50%}.top-0{top:0px}.top-4{top:1rem}.top-\[60px\]{top:60px}.top-\[61px\]{top:61px}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.z-\[100\]{z-index:100}.z-\[60\]{z-index:60}.mx-auto{margin-left:auto;margin-right:auto}.my-auto{margin-top:auto;margin-bottom:auto}.-mt-1{margin-top:-0.25rem}.mb-1{margin-bottom:0.25rem}.ml-2{margin-left:0.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-16{height:4rem}.h-3\.5{height:0.875rem}.h-5{height:1.25rem}.h-8{height:2rem}.h-9{height:2.25rem}.max-h-64{max-height:16rem}.max-h-72{max-height:18rem}.max-h-80{max-height:20rem}.max-h-\[340px\]{max-height:340px}.max-h-\[80vh\]{max-height:80vh}.max-h-\[92vh\]{max-height:92vh}.min-h-screen{min-height:100vh}.w-16{width:4rem}.w-3\.5{width:0.875rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[92\%\]{width:92%}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-\[55\%\]{max-width:55%}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.resize-none{resize:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.overflow-x-hidden{overflow-x:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-100{--tw-border-opacity:1;border-color:rgb(254 243 199 / var(--tw-border-opacity, 1))}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-300\/60{border-color:rgb(252 211 77 / 0.6)}.border-emerald-100{--tw-border-opacity:1;border-color:rgb(209 250 229 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-100{--tw-border-opacity:1;border-color:rgb(224 231 255 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/25{border-color:rgb(255 255 255 / 0.25)}.bg-amber-400\/20{background-color:rgb(251 191 36 / 0.2)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-black{--tw-bg-opacity:1;background-color:rgb(0 0 0 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50\/40{background-color:rgb(238 242 255 / 0.4)}.bg-indigo-500{--tw-bg-opacity:1;background-color:rgb(99 102 241 / var(--tw-bg-opacity, 1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-indigo-950{--tw-bg-opacity:1;background-color:rgb(30 27 75 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200\/70{background-color:rgb(226 232 240 / 0.7)}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/70{background-color:rgb(15 23 42 / 0.7)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23 / var(--tw-bg-opacity, 1))}.bg-slate-950\/95{background-color:rgb(2 6 23 / 0.95)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-indigo-500{--tw-gradient-from:#6366f1 var(--tw-gradient-from-position);--tw-gradient-to:rgb(99 102 241 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-indigo-600{--tw-gradient-from:#4f46e5 var(--tw-gradient-from-position);--tw-gradient-to:rgb(79 70 229 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-purple-600{--tw-gradient-to:#9333ea var(--tw-gradient-to-position)}.to-purple-700{--tw-gradient-to:#7e22ce var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.p-1{padding:0.25rem}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-0\.5{padding-bottom:0.125rem}.pb-1{padding-bottom:0.25rem}.pb-10{padding-bottom:2.5rem}.pb-2{padding-bottom:0.5rem}.pb-8{padding-bottom:2rem}.pr-0\.5{padding-right:0.125rem}.pr-1{padding-right:0.25rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pt-4{padding-top:1rem}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.tracking-\[0\.4em\]{letter-spacing:0.4em}.tracking-tight{letter-spacing:-0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-indigo-100{--tw-text-opacity:1;color:rgb(224 231 255 / var(--tw-text-opacity, 1))}.text-indigo-100\/90{color:rgb(224 231 255 / 0.9)}.text-indigo-300{--tw-text-opacity:1;color:rgb(165 180 252 / var(--tw-text-opacity, 1))}.text-indigo-400{--tw-text-opacity:1;color:rgb(129 140 248 / var(--tw-text-opacity, 1))}.text-indigo-500{--tw-text-opacity:1;color:rgb(99 102 241 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-indigo-700\/80{color:rgb(67 56 202 / 0.8)}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129 / var(--tw-text-opacity, 1))}.text-indigo-950{--tw-text-opacity:1;color:rgb(30 27 75 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.underline-offset-2{text-underline-offset:2px}.accent-indigo-600{accent-color:#4f46e5}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-emerald-200{--tw-shadow-color:#a7f3d0;--tw-shadow:var(--tw-shadow-colored)}.shadow-indigo-200{--tw-shadow-color:#c7d2fe;--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.file\:mr-2::file-selector-button{margin-right:0.5rem}.file\:rounded-lg::file-selector-button{border-radius:0.5rem}.file\:border-0::file-selector-button{border-width:0px}.file\:bg-indigo-50::file-selector-button{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.file\:bg-slate-100::file-selector-button{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.file\:px-3::file-selector-button{padding-left:0.75rem;padding-right:0.75rem}.file\:py-1\.5::file-selector-button{padding-top:0.375rem;padding-bottom:0.375rem}.file\:font-bold::file-selector-button{font-weight:700}.file\:text-indigo-700::file-selector-button{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.file\:text-slate-700::file-selector-button{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.hover\:border-indigo-400:hover{--tw-border-opacity:1;border-color:rgb(129 140 248 / var(--tw-border-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-50:hover{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-700:hover{--tw-bg-opacity:1;background-color:rgb(67 56 202 / var(--tw-bg-opacity, 1))}.hover\:bg-purple-50:hover{--tw-bg-opacity:1;background-color:rgb(250 245 255 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-600:hover{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-white\/30:hover{background-color:rgb(255 255 255 / 0.3)}.hover\:text-indigo-600:hover{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.hover\:text-indigo-700:hover{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.hover\:text-rose-600:hover{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:border-indigo-500:focus{--tw-border-opacity:1;border-color:rgb(99 102 241 / var(--tw-border-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-indigo-100:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(224 231 255 / var(--tw-ring-opacity, 1))}.focus\:ring-white\/50:focus{--tw-ring-color:rgb(255 255 255 / 0.5)}@media (min-width: 640px){.sm\:items-center{align-items:center}}</style></head>
+</head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex justify-center">
 
   <!-- Mobile App Shell -->
@@ -75,11 +76,11 @@
           <div id="login-step-email" class="space-y-3">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Email ID</label>
-              <input id="cust-login-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+              <input id="cust-login-email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Referral Code <span class="text-slate-400 font-normal">(Optional)</span></label>
-              <input id="cust-login-ref" type="text" placeholder="e.g. FC4A8B" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase outline-none focus:border-indigo-500">
+              <input id="cust-login-ref" type="text" placeholder="e.g. FC4A8B" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm uppercase outline-none focus:border-indigo-500" />
             </div>
             <button id="btn-send-otp" onclick="sendCustomerOTP()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition">
               Continue
@@ -104,7 +105,7 @@
 
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Enter 6-Digit OTP</label>
-              <input id="cust-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="• • • • • •" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-center text-lg font-extrabold tracking-[0.4em] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+              <input id="cust-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="• • • • • •" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-center text-lg font-extrabold tracking-[0.4em] outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100" />
             </div>
             <button onclick="verifyCustomerOTP()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-200 transition">
               Verify &amp; Login
@@ -143,7 +144,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-cust-sync" onclick="manualCustomerSync()" title="Refresh Latest Prices &amp; Frames" class="hidden w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm hover:bg-indigo-100 transition">🔄</button>
+          <button id="btn-cust-sync" onclick="manualCustomerSync()" title="Refresh Latest Prices & Frames" class="hidden w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm hover:bg-indigo-100 transition">🔄</button>
           <button onclick="openWhatsAppCare()" title="Customer Care WhatsApp" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base hover:bg-emerald-100 transition">💬</button>
           <button onclick="logout()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-bold transition">Logout</button>
         </div>
@@ -189,7 +190,7 @@
               <span id="photo-uploaded-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Uploaded ✓</span>
             </div>
             <label class="block w-full border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-4 text-center cursor-pointer transition">
-              <input id="cust-photo-input" type="file" accept="image/*" class="hidden" onchange="handleCustomerPhotoUpload(event)">
+              <input id="cust-photo-input" type="file" accept="image/*" class="hidden" onchange="handleCustomerPhotoUpload(event)" />
               <div class="text-2xl mb-1">🖼️</div>
               <p class="text-xs font-bold text-indigo-700">Tap to Select or Capture Photo</p>
               <p class="text-[10px] text-slate-400 mt-0.5">JPG, PNG, WEBP supported</p>
@@ -224,6 +225,33 @@
               <span id="text-char-counter" class="text-[11px] font-bold text-slate-400">0 / 200</span>
             </div>
             <textarea id="cust-message-input" rows="3" maxlength="200" oninput="handleMessageInput()" placeholder="Write your wishes, name, or date (max 200 characters)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500 resize-none"></textarea>
+
+            <!-- Customer Font Style & Font Size Controls -->
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2.5">
+              <div>
+                <label for="cust-message-font" class="block text-[11px] font-bold text-slate-600 mb-1">Font Style</label>
+                <select id="cust-message-font" onchange="handleCustomerFontChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 outline-none focus:border-indigo-500">
+                  <option value="'Playfair Display', serif">Playfair Display (Elegant Serif)</option>
+                  <option value="'Dancing Script', cursive">Dancing Script (Handwritten)</option>
+                  <option value="'Pacifico', cursive">Pacifico (Playful Script)</option>
+                  <option value="'Poppins', sans-serif">Poppins (Modern Clean)</option>
+                  <option value="'Lora', serif">Lora (Classic Editorial)</option>
+                  <option value="'Roboto Mono', monospace">Roboto Mono (Typewriter)</option>
+                  <option value="Georgia, serif">Georgia (Timeless)</option>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="cust-message-fontsize" class="text-[11px] font-bold text-slate-600">Font Size</label>
+                  <span id="cust-fontsize-display" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">24px</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="stepCustomerFontSize(-2)" class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 transition">A-</button>
+                  <input id="cust-message-fontsize" type="range" min="14" max="56" step="1" value="24" oninput="handleCustomerFontSizeChange()" class="flex-1 accent-indigo-600 cursor-pointer" />
+                  <button type="button" onclick="stepCustomerFontSize(2)" class="w-9 h-9 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 transition">A+</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Step 5: Optional Voice Recording (Max 10s, Admin Toggleable) -->
@@ -246,7 +274,7 @@
                 Delete
               </button>
             </div>
-            <audio id="cust-audio-preview" controls="" class="hidden w-full h-10"></audio>
+            <audio id="cust-audio-preview" controls class="hidden w-full h-10"></audio>
           </div>
 
           <!-- Step 6 (or 5): Shipping Addresses -->
@@ -257,16 +285,16 @@
             <div class="space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70">
               <p class="text-xs font-extrabold text-indigo-700 uppercase tracking-wider">From Full Address (Sender)</p>
               <div class="grid grid-cols-1 gap-2">
-                <input id="from-name" type="text" placeholder="Sender Full Name *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                <input id="from-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this); syncSameAddressIfChecked();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                <input id="from-name" type="text" placeholder="Sender Full Name *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <input id="from-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this); syncSameAddressIfChecked();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 <textarea id="from-address" rows="2" placeholder="Door No, Street, Landmark *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500 resize-none"></textarea>
                 <div class="grid grid-cols-2 gap-2">
-                  <input id="from-city" type="text" placeholder="City *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                  <input id="from-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                  <input id="from-city" type="text" placeholder="City *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="from-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" oninput="syncSameAddressIfChecked()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <input id="from-state" type="text" placeholder="State *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                  <input id="from-country" type="text" value="India" placeholder="Country *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                  <input id="from-state" type="text" placeholder="State *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="from-country" type="text" value="India" placeholder="Country *" oninput="syncSameAddressIfChecked(); updatePriceBreakdown();" onchange="syncSameAddressIfChecked(); updatePriceBreakdown();" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 </div>
               </div>
             </div>
@@ -276,21 +304,21 @@
               <div class="flex items-center justify-between gap-2">
                 <p class="text-xs font-extrabold text-emerald-700 uppercase tracking-wider">To Full Address (Receiver)</p>
                 <label class="flex items-center gap-1.5 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-slate-200">
-                  <input id="same-as-from-checkbox" type="checkbox" onchange="toggleSameAsFrom()" class="w-3.5 h-3.5 accent-indigo-600 rounded">
+                  <input id="same-as-from-checkbox" type="checkbox" onchange="toggleSameAsFrom()" class="w-3.5 h-3.5 accent-indigo-600 rounded" />
                   <span class="text-[11px] font-bold text-slate-700">Same as above</span>
                 </label>
               </div>
               <div class="grid grid-cols-1 gap-2">
-                <input id="to-name" type="text" placeholder="Receiver Full Name *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                <input id="to-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                <input id="to-name" type="text" placeholder="Receiver Full Name *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                <input id="to-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-Digit Mobile Number *" oninput="enforceTenDigits(this)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 <textarea id="to-address" rows="2" placeholder="Door No, Street, Landmark *" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500 resize-none"></textarea>
                 <div class="grid grid-cols-2 gap-2">
-                  <input id="to-city" type="text" placeholder="City *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                  <input id="to-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                  <input id="to-city" type="text" placeholder="City *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="to-pincode" type="text" inputmode="numeric" maxlength="10" placeholder="Pincode *" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <input id="to-state" type="text" placeholder="State *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
-                  <input id="to-country" type="text" value="India" placeholder="Country *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500">
+                  <input id="to-state" type="text" placeholder="State *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
+                  <input id="to-country" type="text" value="India" placeholder="Country *" oninput="updatePriceBreakdown()" onchange="updatePriceBreakdown()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" />
                 </div>
               </div>
             </div>
@@ -473,11 +501,11 @@
                 <h3 id="frame-form-title" class="text-sm font-extrabold text-slate-900">Add / Edit Frame Type</h3>
                 <button id="btn-cancel-frame-edit" onclick="resetAdminFrameForm()" class="hidden text-xs font-bold text-rose-600">Cancel Edit</button>
               </div>
-              <input id="admin-frame-edit-id" type="hidden">
+              <input id="admin-frame-edit-id" type="hidden" />
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Frame Name</label>
-                  <input id="admin-frame-name" type="text" placeholder="e.g. Royal Gold" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                  <input id="admin-frame-name" type="text" placeholder="e.g. Royal Gold" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Category</label>
@@ -493,20 +521,20 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Border Color</label>
-                  <input id="admin-frame-border" type="color" value="#b45309" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
+                  <input id="admin-frame-border" type="color" value="#b45309" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Accent Color</label>
-                  <input id="admin-frame-accent" type="color" value="#fde68a" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
+                  <input id="admin-frame-accent" type="color" value="#fde68a" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer" />
                 </div>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Upload Transparent PNG Overlay <span class="text-slate-400">(Optional)</span></label>
-                <input id="admin-frame-file" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold">
+                <input id="admin-frame-file" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Or External Frame Image URL <span class="text-slate-400">(CORS-enabled host)</span></label>
-                <input id="admin-frame-url" type="url" placeholder="https://example.com/frame.png" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="admin-frame-url" type="url" placeholder="https://example.com/frame.png" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
               <div class="flex gap-2">
                 <button onclick="saveAdminFrame()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Save Frame</button>
@@ -525,30 +553,30 @@
                 <h3 id="size-form-title" class="text-sm font-extrabold text-slate-900">Add / Edit Frame Size</h3>
                 <button id="btn-cancel-size-edit" onclick="resetAdminSizeForm()" class="hidden text-xs font-bold text-rose-600">Cancel Edit</button>
               </div>
-              <input id="admin-size-edit-id" type="hidden">
+              <input id="admin-size-edit-id" type="hidden" />
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Size Name</label>
-                  <input id="admin-size-name" type="text" placeholder="e.g. Classic Portrait" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                  <input id="admin-size-name" type="text" placeholder="e.g. Classic Portrait" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Fixed Price (₹)</label>
-                  <input id="admin-size-price" type="number" min="0" placeholder="499" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                  <input id="admin-size-price" type="number" min="0" placeholder="499" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
                 </div>
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Width (Inches)</label>
-                  <input id="admin-size-width" type="number" step="0.5" min="2" placeholder="8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                  <input id="admin-size-width" type="number" step="0.5" min="2" placeholder="8" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Height (Inches)</label>
-                  <input id="admin-size-height" type="number" step="0.5" min="2" placeholder="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                  <input id="admin-size-height" type="number" step="0.5" min="2" placeholder="10" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
                 </div>
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Sample Size Image <span class="text-slate-400">(Optional)</span></label>
-                <input id="admin-size-sample" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold">
+                <input id="admin-size-sample" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
               </div>
               <button onclick="saveAdminSize()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Save Frame Size</button>
             </div>
@@ -577,7 +605,7 @@
 
             <div>
               <label class="block text-[11px] font-bold text-indigo-100 mb-1">Google Apps Script Web App URL</label>
-              <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl border border-white/25 bg-white text-slate-900 text-xs outline-none focus:ring-2 focus:ring-white/50">
+              <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl border border-white/25 bg-white text-slate-900 text-xs outline-none focus:ring-2 focus:ring-white/50" />
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -610,7 +638,7 @@
                 </button>
                 <label class="py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold text-center cursor-pointer transition">
                   📥 Import Backup (.json)
-                  <input type="file" accept=".json,application/json" onchange="importFullBackupJson(event)" class="hidden">
+                  <input type="file" accept=".json,application/json" onchange="importFullBackupJson(event)" class="hidden" />
                 </label>
               </div>
             </div>
@@ -621,12 +649,12 @@
             <h3 class="text-sm font-extrabold text-slate-800">Branding &amp; Message Font</h3>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Brand Name</label>
-              <input id="set-brand-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+              <input id="set-brand-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Brand Logo</label>
               <div class="flex items-center gap-2">
-                <input id="set-brand-logo-file" type="file" accept="image/*" onchange="handleBrandLogoUpload(event)" class="flex-1 text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold">
+                <input id="set-brand-logo-file" type="file" accept="image/*" onchange="handleBrandLogoUpload(event)" class="flex-1 text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
                 <button type="button" onclick="removeBrandLogo()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Remove</button>
               </div>
             </div>
@@ -649,7 +677,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <button type="button" onclick="stepAdminFontSize(-2)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 transition">A-</button>
-                  <input id="set-message-fontsize" type="range" min="14" max="40" step="1" value="24" oninput="updateFontSamplePreview()" class="flex-1 accent-indigo-600 cursor-pointer">
+                  <input id="set-message-fontsize" type="range" min="14" max="40" step="1" value="24" oninput="updateFontSamplePreview()" class="flex-1 accent-indigo-600 cursor-pointer" />
                   <button type="button" onclick="stepAdminFontSize(2)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-extrabold hover:bg-indigo-50 hover:text-indigo-700 transition">A+</button>
                 </div>
               </div>
@@ -667,7 +695,7 @@
                 <p class="text-xs font-bold text-slate-800">Voice Record Note &amp; Frame QR</p>
                 <p class="text-[11px] text-slate-500">Enable or disable 10s voice recording &amp; scannable QR code on frames.</p>
               </div>
-              <input id="set-enable-voice-note" type="checkbox" onchange="quickToggleVoiceNote()" class="w-5 h-5 accent-indigo-600 rounded">
+              <input id="set-enable-voice-note" type="checkbox" onchange="quickToggleVoiceNote()" class="w-5 h-5 accent-indigo-600 rounded" />
             </label>
           </div>
 
@@ -676,44 +704,44 @@
             <h3 class="text-sm font-extrabold text-slate-800">Store, Payment &amp; Courier Charges</h3>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Care WhatsApp No (10 Digits)</label>
-              <input id="set-whatsapp" type="tel" inputmode="numeric" maxlength="10" oninput="enforceTenDigits(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+              <input id="set-whatsapp" type="tel" inputmode="numeric" maxlength="10" oninput="enforceTenDigits(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Payment UPI ID</label>
-              <input id="set-upi-id" type="text" placeholder="yourstore@upi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+              <input id="set-upi-id" type="text" placeholder="yourstore@upi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store Home State</label>
-                <input id="set-store-state" type="text" placeholder="e.g. Tamil Nadu" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="set-store-state" type="text" placeholder="e.g. Tamil Nadu" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Store Home Country</label>
-                <input id="set-store-country" type="text" placeholder="India" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="set-store-country" type="text" placeholder="India" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
             </div>
             <p class="text-[10px] text-slate-400 -mt-1">Deliveries outside your Store Home State/Country automatically apply Other State or International charges.</p>
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Local (₹)</label>
-                <input id="set-courier-local" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="set-courier-local" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Other State (₹)</label>
-                <input id="set-courier-state" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="set-courier-state" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Intl. (₹)</label>
-                <input id="set-courier-intl" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+                <input id="set-courier-intl" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               </div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Referral Reward Points (per Paid Order)</label>
-              <input id="set-referral-points" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+              <input id="set-referral-points" type="number" min="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Public Website URL (for Scannable QR Codes)</label>
-              <input id="set-public-url" type="url" placeholder="https://yourstore.netlify.app/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+              <input id="set-public-url" type="url" placeholder="https://yourstore.netlify.app/" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
             </div>
           </div>
 
@@ -724,12 +752,12 @@
               <span id="emailjs-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Demo Mode</span>
             </div>
             <div class="space-y-2">
-              <input id="set-emailjs-public-key" type="text" placeholder="EmailJS Public Key" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
-              <input id="set-emailjs-service-id" type="text" placeholder="EmailJS Service ID (e.g. service_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
-              <input id="set-emailjs-template-id" type="text" placeholder="EmailJS Template ID (e.g. template_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+              <input id="set-emailjs-public-key" type="text" placeholder="EmailJS Public Key" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              <input id="set-emailjs-service-id" type="text" placeholder="EmailJS Service ID (e.g. service_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+              <input id="set-emailjs-template-id" type="text" placeholder="EmailJS Template ID (e.g. template_xxx)" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
             </div>
             <div class="flex gap-2">
-              <input id="test-otp-email" type="email" placeholder="Your email for test OTP" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+              <input id="test-otp-email" type="email" placeholder="Your email for test OTP" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
               <button id="btn-test-emailjs" type="button" onclick="sendTestEmailJS()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">Send Test OTP</button>
             </div>
           </div>
@@ -738,7 +766,7 @@
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
             <h3 class="text-sm font-extrabold text-slate-800">Terms &amp; Conditions</h3>
             <textarea id="set-terms-text" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500"></textarea>
-            <input type="file" accept=".txt" onchange="handleTermsFileUpload(event)" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-bold">
+            <input type="file" accept=".txt" onchange="handleTermsFileUpload(event)" class="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-bold" />
           </div>
 
           <button id="btn-save-settings" onclick="saveAdminSettings()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-lg shadow-indigo-200 transition">
@@ -748,8 +776,8 @@
           <!-- Change Admin Password -->
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
             <h3 class="text-sm font-extrabold text-slate-800">Change Admin Password</h3>
-            <input id="admin-old-pass" type="password" placeholder="Current Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
-            <input id="admin-new-pass" type="password" placeholder="New Password (min 4 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500">
+            <input id="admin-old-pass" type="password" placeholder="Current Password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
+            <input id="admin-new-pass" type="password" placeholder="New Password (min 4 chars)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-indigo-500" />
             <button onclick="changeAdminPassword()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Update Password</button>
           </div>
         </div>
@@ -764,7 +792,7 @@
           <button onclick="closeAdminLoginModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
         </div>
         <p class="text-xs text-slate-500">Enter your store admin password to manage orders, frames, sizes, and settings.</p>
-        <input id="admin-password-input" type="password" placeholder="Admin Password" onkeydown="if(event.key==='Enter') loginAsAdmin()" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500">
+        <input id="admin-password-input" type="password" placeholder="Admin Password" onkeydown="if(event.key==='Enter') loginAsAdmin()" class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-500" />
         <button onclick="loginAsAdmin()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">Login to Admin</button>
       </div>
     </div>
@@ -867,7 +895,7 @@
       <div class="p-4 space-y-4 max-w-md mx-auto w-full flex-1">
         <!-- Framed Photo -->
         <div class="bg-slate-900 rounded-3xl p-3 border border-slate-800">
-          <img id="mem-photo" src="" alt="Framed Memory" class="w-full rounded-2xl object-contain max-h-80 mx-auto">
+          <img id="mem-photo" src="" alt="Framed Memory" class="w-full rounded-2xl object-contain max-h-80 mx-auto" />
         </div>
 
         <!-- Custom Message -->
@@ -886,13 +914,13 @@
             <span class="font-bold text-indigo-300">🎬 10s Animated Video Memory</span>
             <span id="mem-video-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300">Includes Voice Audio</span>
           </div>
-          <video id="mem-video-player" controls="" playsinline="" class="w-full rounded-xl bg-black max-h-72"></video>
+          <video id="mem-video-player" controls playsinline class="w-full rounded-xl bg-black max-h-72"></video>
         </div>
 
         <!-- Voice Recording Player -->
         <div id="mem-audio-card" class="hidden bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
           <p class="text-xs font-bold text-emerald-300">🎙️ Recorded Voice Message</p>
-          <audio id="mem-audio-player" controls="" class="w-full h-10"></audio>
+          <audio id="mem-audio-player" controls class="w-full h-10"></audio>
         </div>
       </div>
     </div>
@@ -901,7 +929,7 @@
 
   <!-- ==================== EMBEDDED ADMIN CONFIG (AUTO-UPDATED ON EXPORT) ==================== -->
   <script id="embedded-admin-config">
-    window.__EMBEDDED_ADMIN_CONFIG__ = {"configVersion":1796817703941,"settings":{"brandName":"FrameCraft Studio","brandLogo":"","adminPassword":"admin123","messageFont":"Playfair Display', serif","messageFontSize":24,"whatsappNumber":"8754312208","upiId":"8754312208@upi","storeState":"","storeCountry":"India","courierLocal":0,"courierState":120,"courierIntl":650,"referralPoints":50,"enableVoiceNote":true,"publicUrl":"https://gigabucks.github.io/Warmly/","gasWebAppUrl":"https://script.google.com/macros/s/AKfycby4qEtC_W-R9w3dCKYwdPVMUv-tR0EhA6DES_7o6Y6FdvY-0n0C0yOJaqVGG6lJjKwRQQ/exec","emailjsPublicKey":"","emailjsServiceId":"","emailjsTemplateId":"","termsText":"1. All custom photo frames are crafted to order and cannot be returned once printed.\n2. Please verify your uploaded photo, custom message, and shipping addresses before confirming payment.\n3. Courier charges depend on delivery location (Local, Other State, or International).\n4. Voice QR memories are playable on any smartphone camera."},"frames":[{"id":"cl-1","name":"Royal Gold Ornate","category":"Classic","borderColor":"#b45309","accentColor":"#fde68a","style":"ornate"},{"id":"cl-2","name":"Vintage Teak Wood","category":"Classic","borderColor":"#5c3a21","accentColor":"#d4a373","style":"wood"},{"id":"cl-3","name":"Minimalist Matte Black","category":"Classic","borderColor":"#111827","accentColor":"#e5e7eb","style":"minimal"},{"id":"fe-1","name":"Diwali Marigold Gold","category":"Festive","borderColor":"#d97706","accentColor":"#fef08a","style":"festive"},{"id":"fe-2","name":"Crimson Celebration","category":"Festive","borderColor":"#991b1b","accentColor":"#fcd34d","style":"festive"},{"id":"fe-3","name":"Royal Peacock Emerald","category":"Festive","borderColor":"#065f46","accentColor":"#6ee7b7","style":"ornate"},{"id":"ro-1","name":"Rose Gold Blush","category":"Romantic","borderColor":"#be185d","accentColor":"#fbcfe8","style":"romantic"},{"id":"ro-2","name":"Velvet Ruby Heart","category":"Romantic","borderColor":"#881337","accentColor":"#fda4af","style":"romantic"},{"id":"ro-3","name":"Pearl Ivory Wedding","category":"Romantic","borderColor":"#78716c","accentColor":"#fafaf9","style":"ornate"},{"id":"po-1","name":"Classic Retro Polaroid","category":"Polaroid","borderColor":"#ffffff","accentColor":"#e2e8f0","style":"polaroid"},{"id":"po-2","name":"Pastel Mint Instant","category":"Polaroid","borderColor":"#d1fae5","accentColor":"#34d399","style":"polaroid"},{"id":"po-3","name":"Midnight Gold Polaroid","category":"Polaroid","borderColor":"#0f172a","accentColor":"#f59e0b","style":"polaroid"}],"sizes":[{"id":"sz-1","name":"Desk Mini","width":5,"height":7,"price":299,"sampleImage":""},{"id":"sz-2","name":"Classic Portrait","width":8,"height":10,"price":399,"sampleImage":""},{"id":"sz-3","name":"Square Gallery","width":10,"height":10,"price":459,"sampleImage":""},{"id":"sz-4","name":"Wall Statement","width":12,"height":18,"price":499,"sampleImage":""}]};
+    window.__EMBEDDED_ADMIN_CONFIG__ = null;
   </script>
 
   <!-- ==================== APPLICATION JAVASCRIPT ==================== -->
@@ -1065,34 +1093,35 @@
       return m ? m[1] : '';
     }
 
-    function resolveGasUrlFromLocation() {
+    function applyCloudUrlFromQueryParam() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const shortId = (params.get('s') || '').trim();
-        if (shortId && /^[a-zA-Z0-9_-]{20,}$/.test(shortId)) {
-          return `https://script.google.com/macros/s/${shortId}/exec`;
-        }
-        const directDb = (params.get('db') || '').trim();
-        if (directDb && directDb.startsWith('https://script.google.com/')) {
-          return directDb;
+        const sParam = (params.get('s') || '').trim();
+        if (sParam) {
+          const gasUrl = sParam.startsWith('http')
+            ? sParam
+            : `https://script.google.com/macros/s/${sParam}/exec`;
+          INITIAL_STORE_CONFIG.settings.gasWebAppUrl = gasUrl;
+          try {
+            const saved = loadJSON(STORAGE_KEYS.SETTINGS, INITIAL_STORE_CONFIG.settings);
+            saved.gasWebAppUrl = gasUrl;
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(saved));
+          } catch {}
         }
       } catch {}
-      return '';
     }
+    applyCloudUrlFromQueryParam();
 
-    const LINK_GAS_URL = resolveGasUrlFromLocation();
-    if (LINK_GAS_URL) {
-      INITIAL_STORE_CONFIG.settings.gasWebAppUrl = LINK_GAS_URL;
-      saveJSON(STORAGE_KEYS.SETTINGS, INITIAL_STORE_CONFIG.settings);
-    }
-
-    // ==================== INDEXEDDB FOR 10S QR VIDEOS ====================
+    // ==================== INDEXEDDB FOR 10S QR VIDEOS & DRAFT PHOTOS ====================
     function openVideoDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open('FrameCraftVideoDB', 1);
+        const req = indexedDB.open('FrameCraftVideoDB', 2);
         req.onupgradeneeded = () => {
           if (!req.result.objectStoreNames.contains('videos')) {
             req.result.createObjectStore('videos');
+          }
+          if (!req.result.objectStoreNames.contains('photos')) {
+            req.result.createObjectStore('photos');
           }
         };
         req.onsuccess = () => resolve(req.result);
@@ -1118,6 +1147,27 @@
         return null;
       }
     }
+    async function saveOrderPhoto(orderId, dataUrl) {
+      if (!orderId || !dataUrl || !String(dataUrl).startsWith('data:')) return;
+      try {
+        const db = await openVideoDB();
+        const tx = db.transaction('photos', 'readwrite');
+        tx.objectStore('photos').put(dataUrl, orderId);
+      } catch {}
+    }
+    async function getOrderPhoto(orderId) {
+      if (!orderId) return '';
+      try {
+        const db = await openVideoDB();
+        return await new Promise((resolve) => {
+          const req = db.transaction('photos', 'readonly').objectStore('photos').get(orderId);
+          req.onsuccess = () => resolve(req.result || '');
+          req.onerror = () => resolve('');
+        });
+      } catch {
+        return '';
+      }
+    }
 
     // ==================== APPLICATION STATE ====================
     const state = {
@@ -1138,10 +1188,13 @@
       draftOrderNumber: null,
       uploadedPhotoData: '',
       uploadedPhotoImg: null,
+      photoLoading: false,
       selectedFrameId: null,
       selectedSizeId: null,
       custFrameCategory: 'All',
       customMessage: '',
+      customMessageFont: INITIAL_STORE_CONFIG.settings.messageFont || "'Playfair Display', serif",
+      customMessageFontSize: Math.max(14, Math.min(56, Number(INITIAL_STORE_CONFIG.settings.messageFontSize ?? 24))),
 
       // Voice & 10s QR Video State
       audioData: '',
@@ -1471,9 +1524,7 @@
       const hasGasLive = !!(s.gasWebAppUrl && s.gasWebAppUrl.startsWith('http'));
       const loginCloudStatus = document.getElementById('login-cloud-status');
       if (loginCloudStatus) {
-        loginCloudStatus.textContent = hasGasLive
-          ? '🟢 Live Store Sync Connected'
-          : '🟠 Offline Mode (Connect Google Sheet in Admin to sync prices across mobiles)';
+        loginCloudStatus.textContent = hasGasLive ? '🟢 Store Connected' : '';
       }
       const custSyncBtn = document.getElementById('btn-cust-sync');
       if (custSyncBtn) {
@@ -1704,6 +1755,7 @@
       }
 
       switchCustomerTab('create');
+      syncCustomerFontControls();
       renderFrameGallery();
       renderSizeGallery();
       renderPreviewCanvas();
@@ -1785,11 +1837,26 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          state.uploadedPhotoData = ev.target.result;
-          state.uploadedPhotoImg = img;
-          document.getElementById('photo-uploaded-badge').classList.remove('hidden');
-          renderPreviewCanvas();
-          showToast('Photo uploaded!', 'success');
+          // Optimize very large mobile camera photos so Drafts + Audio always save reliably
+          const maxDim = 1600;
+          let finalDataUrl = ev.target.result;
+          if (img.width > maxDim || img.height > maxDim) {
+            const scale = Math.min(maxDim / img.width, maxDim / img.height);
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            finalDataUrl = c.toDataURL('image/jpeg', 0.88);
+          }
+          const readyImg = new Image();
+          readyImg.onload = () => {
+            state.uploadedPhotoData = finalDataUrl;
+            state.uploadedPhotoImg = readyImg;
+            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+            renderPreviewCanvas();
+            showToast('Photo uploaded!', 'success');
+          };
+          readyImg.src = finalDataUrl;
         };
         img.src = ev.target.result;
       };
@@ -1887,6 +1954,55 @@
       renderPreviewCanvas();
     }
 
+    function syncCustomerFontControls() {
+      const fontSel = document.getElementById('cust-message-font');
+      const sizeInput = document.getElementById('cust-message-fontsize');
+      const sizeBadge = document.getElementById('cust-fontsize-display');
+      const msgInput = document.getElementById('cust-message-input');
+
+      const fontVal = state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif";
+      const sizeVal = Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24)));
+      state.customMessageFont = fontVal;
+      state.customMessageFontSize = sizeVal;
+
+      if (fontSel) fontSel.value = fontVal;
+      if (sizeInput) sizeInput.value = sizeVal;
+      if (sizeBadge) sizeBadge.textContent = `${sizeVal}px`;
+      if (msgInput) msgInput.style.fontFamily = fontVal;
+    }
+
+    function handleCustomerFontChange() {
+      const fontSel = document.getElementById('cust-message-font');
+      if (!fontSel) return;
+      state.customMessageFont = fontSel.value;
+      const msgInput = document.getElementById('cust-message-input');
+      if (msgInput) msgInput.style.fontFamily = state.customMessageFont;
+      renderPreviewCanvas();
+      if (document.fonts && document.fonts.load) {
+        document.fonts.load(`600 ${state.customMessageFontSize}px ${state.customMessageFont}`).then(() => {
+          renderPreviewCanvas();
+        }).catch(() => {});
+      }
+    }
+
+    function handleCustomerFontSizeChange() {
+      const sizeInput = document.getElementById('cust-message-fontsize');
+      const sizeBadge = document.getElementById('cust-fontsize-display');
+      if (!sizeInput) return;
+      const sizeVal = Math.max(14, Math.min(56, Number(sizeInput.value || 24)));
+      state.customMessageFontSize = sizeVal;
+      if (sizeBadge) sizeBadge.textContent = `${sizeVal}px`;
+      renderPreviewCanvas();
+    }
+
+    function stepCustomerFontSize(delta) {
+      const sizeInput = document.getElementById('cust-message-fontsize');
+      if (!sizeInput) return;
+      const next = Math.max(14, Math.min(56, Number(sizeInput.value || 24) + delta));
+      sizeInput.value = next;
+      handleCustomerFontSizeChange();
+    }
+
     // ==================== CANVAS DRAWING ENGINE ====================
     function drawCoverImage(ctx, img, x, y, w, h) {
       const imgRatio = img.width / img.height;
@@ -1978,9 +2094,14 @@
       canvas.height = H;
 
       const isPolaroid = frame.style === 'polaroid';
+      const fontSize = Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24)));
+      const msgFont = state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif";
+      const hasMsg = !!state.customMessage.trim();
+      const dynamicTextBarH = hasMsg ? Math.max(130, Math.min(240, Math.round(fontSize * 3.1) + 36)) : 48;
+
       const borderT = isPolaroid ? 34 : 44;
       const borderSide = isPolaroid ? 34 : 44;
-      const borderB = isPolaroid ? 155 : (state.customMessage.trim() ? 130 : 48);
+      const borderB = isPolaroid ? Math.max(155, dynamicTextBarH) : dynamicTextBarH;
 
       // 1. Frame Outer Background
       ctx.fillStyle = frame.borderColor || '#1e293b';
@@ -2030,7 +2151,7 @@
         ctx.fillStyle = '#94a3b8';
         ctx.font = '600 22px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('Upload Your Photo', px + pw / 2, py + ph / 2 - 6);
+        ctx.fillText(state.photoLoading ? 'Loading Saved Photo...' : 'Upload Your Photo', px + pw / 2, py + ph / 2 - 6);
         ctx.font = '14px Inter, sans-serif';
         ctx.fillText(`${size.width}×${size.height} in • ${frame.name}`, px + pw / 2, py + ph / 2 + 22);
       }
@@ -2055,19 +2176,19 @@
 
       // 4. Custom Message Text
       const showQr = !!(state.audioData && state.settings.enableVoiceNote !== false);
-      if (state.customMessage.trim()) {
-        const fontSize = Math.max(14, Math.min(40, Number(state.settings.messageFontSize ?? 24)));
-        const lineHeight = Math.round(fontSize * 1.2);
+      if (hasMsg) {
+        const lineHeight = Math.round(fontSize * 1.18);
         const qrReserve = showQr ? Math.round(Math.min(W, H) * 0.18) + 20 : 0;
         const textAreaW = W - borderSide * 2 - qrReserve;
         const textCenterX = borderSide + textAreaW / 2;
-        const textStartY = py + ph + Math.max(26, Math.round(fontSize * 1.25));
 
         ctx.fillStyle = isPolaroid && frame.borderColor !== '#0f172a' ? '#1e293b' : '#ffffff';
-        ctx.font = `600 ${fontSize}px ${state.settings.messageFont || "'Playfair Display', serif"}`;
+        ctx.font = `600 ${fontSize}px ${msgFont}`;
         ctx.textAlign = 'center';
 
         const lines = wrapCanvasText(ctx, state.customMessage.trim(), textAreaW);
+        const totalTextH = lines.length * lineHeight;
+        const textStartY = py + ph + Math.max(fontSize + 8, Math.round((borderB - totalTextH) / 2) + Math.round(fontSize * 0.82));
         lines.forEach((line, idx) => {
           ctx.fillText(line, textCenterX, textStartY + idx * lineHeight);
         });
@@ -2319,12 +2440,7 @@
     }
 
     // ==================== SAVE DRAFT, PAYMENT & GREETINGS ====================
-    function collectOrderData(status) {
-      if (!state.uploadedPhotoData) {
-        showToast('Please upload a photo first.', 'error');
-        return null;
-      }
-
+    function collectOrderData(status, { strict = true } = {}) {
       const readAddr = (p) => ({
         name: document.getElementById(`${p}-name`).value.trim(),
         phone: document.getElementById(`${p}-phone`).value.trim(),
@@ -2338,13 +2454,31 @@
       const fromAddress = readAddr('from');
       const toAddress = readAddr('to');
 
-      if (!fromAddress.name || fromAddress.phone.length !== 10 || !fromAddress.address || !fromAddress.city || !fromAddress.state) {
-        showToast('Please complete From Full Address with a 10-digit mobile number.', 'error');
-        return null;
-      }
-      if (!toAddress.name || toAddress.phone.length !== 10 || !toAddress.address || !toAddress.city || !toAddress.state) {
-        showToast('Please complete To Full Address with a 10-digit mobile number.', 'error');
-        return null;
+      if (strict) {
+        if (!state.uploadedPhotoData) {
+          showToast('Please upload a photo first.', 'error');
+          return null;
+        }
+        if (!fromAddress.name || fromAddress.phone.length !== 10 || !fromAddress.address || !fromAddress.city || !fromAddress.state) {
+          showToast('Please complete From Full Address with a 10-digit mobile number.', 'error');
+          return null;
+        }
+        if (!toAddress.name || toAddress.phone.length !== 10 || !toAddress.address || !toAddress.city || !toAddress.state) {
+          showToast('Please complete To Full Address with a 10-digit mobile number.', 'error');
+          return null;
+        }
+      } else {
+        const hasAnyProgress = !!(
+          state.uploadedPhotoData ||
+          state.customMessage.trim() ||
+          state.audioData ||
+          fromAddress.name ||
+          toAddress.name
+        );
+        if (!hasAnyProgress) {
+          showToast('Upload a photo or enter details before saving a draft.', 'warning');
+          return null;
+        }
       }
 
       const cust = state.customers[state.currentCustomerEmail];
@@ -2360,7 +2494,13 @@
       state.draftOrderNumber = orderNumber;
 
       renderPreviewCanvas();
-      const finalImageData = document.getElementById('order-preview-canvas').toDataURL('image/png');
+      let finalImageData = '';
+      try {
+        finalImageData = document.getElementById('order-preview-canvas').toDataURL('image/jpeg', 0.88);
+      } catch {
+        // Fallback if a synced external/Drive photo tainted the canvas
+        finalImageData = (existing && existing.finalImageData) || state.uploadedPhotoData || '';
+      }
 
       const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
       const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
@@ -2383,14 +2523,15 @@
         courierCharge: courier.charge,
         totalAmount: Number(size.price) + courier.charge,
         customText: state.customMessage.trim(),
-        customTextFontSize: Number(state.settings.messageFontSize ?? 24),
+        customTextFont: state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif",
+        customTextFontSize: Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24))),
         fromAddress,
         toAddress,
         photoData: state.uploadedPhotoData,
         finalImageData,
         audioData: voiceEnabled ? state.audioData : '',
-        hasVideo: !!(voiceEnabled && state.videoBlob),
-        videoHasBakedAudio: !!(voiceEnabled && state.videoHasBakedAudio),
+        hasVideo: !!(voiceEnabled && (state.videoBlob || (existing && existing.hasVideo))),
+        videoHasBakedAudio: !!(voiceEnabled && (state.videoHasBakedAudio || (existing && existing.videoHasBakedAudio))),
         referralCodeUsed: (cust && cust.referredBy) ? cust.referredBy : '',
         createdAt: existing ? existing.createdAt : Date.now(),
         updatedAt: Date.now()
@@ -2402,6 +2543,9 @@
       if (idx >= 0) state.orders[idx] = order;
       else state.orders.unshift(order);
       saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+      if (order.photoData && order.photoData.startsWith('data:')) {
+        saveOrderPhoto(order.id, order.photoData);
+      }
       if (state.videoBlob) {
         saveOrderVideo(order.id, state.videoBlob);
       }
@@ -2409,7 +2553,7 @@
     }
 
     async function saveOrderAsDraft() {
-      const order = collectOrderData('Draft');
+      const order = collectOrderData('Draft', { strict: false });
       if (!order) return;
       state.editingOrderId = order.id;
       document.getElementById('editing-draft-num').textContent = `#${order.orderNumber}`;
@@ -2424,26 +2568,22 @@
     }
 
     async function saveAndOpenPayment() {
-      const order = collectOrderData('Draft');
+      const order = collectOrderData('Draft', { strict: true });
       if (!order) return;
       state.editingOrderId = order.id;
       state.pendingPaymentOrderId = order.id;
+      await upsertOrder(order);
 
-      const upiId = (state.settings.upiId || 'framecraft@upi').trim();
       document.getElementById('pay-modal-amount').textContent = `₹${order.totalAmount}`;
       document.getElementById('pay-modal-order-num').textContent = `Order #${order.orderNumber}`;
-      document.getElementById('pay-upi-id-display').textContent = upiId;
+      document.getElementById('pay-upi-id-display').textContent = state.settings.upiId || 'framecraft@upi';
       selectPaymentMethod('UPI');
-
-      const upiUri = buildUpiUri(order, 'upi');
-      renderPaymentQrCode(upiUri);
+      renderPaymentQrCode(buildUpiUri(order, 'upi'));
       document.getElementById('modal-payment').classList.remove('hidden');
 
-      // Sync draft order to Google Sheet in background immediately
-      upsertOrder(order);
-
+      // On mobile devices, automatically trigger UPI payment app chooser
       if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        setTimeout(() => launchUpiApp('upi'), 250);
+        launchUpiApp('upi');
       }
     }
 
@@ -2575,6 +2715,8 @@
       state.uploadedPhotoData = '';
       state.uploadedPhotoImg = null;
       state.customMessage = '';
+      state.customMessageFont = state.settings.messageFont || "'Playfair Display', serif";
+      state.customMessageFontSize = Math.max(14, Math.min(56, Number(state.settings.messageFontSize ?? 24)));
       state.audioData = '';
       state.videoBlob = null;
       state.videoHasBakedAudio = false;
@@ -2584,6 +2726,7 @@
       document.getElementById('cust-photo-input').value = '';
       document.getElementById('cust-message-input').value = '';
       document.getElementById('text-char-counter').textContent = '0 / 200';
+      syncCustomerFontControls();
       document.getElementById('cust-audio-preview').classList.add('hidden');
       document.getElementById('btn-delete-record').classList.add('hidden');
       document.getElementById('voice-timer').textContent = '00:00 / 00:10';
@@ -2594,55 +2737,170 @@
       updatePriceBreakdown();
     }
 
-    function loadDraftIntoEditor(orderId) {
+    async function loadDraftIntoEditor(orderId) {
       const ord = state.orders.find((o) => o.id === orderId);
-      if (!ord) return;
+      if (!ord) {
+        showToast('Draft order not found.', 'error');
+        return;
+      }
+
       state.editingOrderId = ord.id;
       state.draftOrderNumber = ord.orderNumber;
-      state.selectedFrameId = ord.frameId;
-      state.selectedSizeId = ord.sizeId;
+      state.selectedFrameId = state.frames.some((f) => f.id === ord.frameId) ? ord.frameId : state.frames[0].id;
+      state.selectedSizeId = state.sizes.some((s) => s.id === ord.sizeId) ? ord.sizeId : state.sizes[0].id;
+      state.custFrameCategory = 'All';
       state.customMessage = ord.customText || '';
+      state.customMessageFont = ord.customTextFont || state.settings.messageFont || "'Playfair Display', serif";
+      state.customMessageFontSize = Math.max(14, Math.min(56, Number(ord.customTextFontSize || state.settings.messageFontSize || 24)));
       state.audioData = ord.audioData || '';
+      state.videoHasBakedAudio = !!ord.videoHasBakedAudio;
+      state.videoBlob = ord.hasVideo ? await getOrderVideo(ord.id) : null;
 
       document.getElementById('editing-draft-num').textContent = `#${ord.orderNumber}`;
       document.getElementById('editing-draft-banner').classList.remove('hidden');
       document.getElementById('cust-message-input').value = state.customMessage;
       document.getElementById('text-char-counter').textContent = `${state.customMessage.length} / 200`;
+      syncCustomerFontControls();
 
-      const fillAddr = (p, a) => {
-        if (!a) return;
-        ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
-          document.getElementById(`${p}-${f}`).value = a[f] || '';
-        });
+      // Unlock To-Address fields before populating so every draft field is editable
+      const sameCb = document.getElementById('same-as-from-checkbox');
+      if (sameCb) sameCb.checked = false;
+      ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
+        const toEl = document.getElementById(`to-${f}`);
+        if (toEl) {
+          toEl.readOnly = false;
+          toEl.classList.remove('bg-slate-100', 'text-slate-500');
+        }
+      });
+
+      const fillAddr = (p, addr) => {
+        const a = addr || {};
+        document.getElementById(`${p}-name`).value = a.name || '';
+        document.getElementById(`${p}-phone`).value = a.phone || '';
+        document.getElementById(`${p}-address`).value = a.address || '';
+        document.getElementById(`${p}-city`).value = a.city || '';
+        document.getElementById(`${p}-pincode`).value = a.pincode || '';
+        document.getElementById(`${p}-state`).value = a.state || '';
+        document.getElementById(`${p}-country`).value = a.country || 'India';
       };
       fillAddr('from', ord.fromAddress);
       fillAddr('to', ord.toAddress);
 
-      if (ord.audioData) {
-        const audioEl = document.getElementById('cust-audio-preview');
-        audioEl.src = ord.audioData;
+      const audioEl = document.getElementById('cust-audio-preview');
+      if (state.audioData) {
+        audioEl.src = state.audioData;
+        audioEl.load();
         audioEl.classList.remove('hidden');
         document.getElementById('btn-delete-record').classList.remove('hidden');
-        document.getElementById('qr-status-bar').classList.remove('hidden');
+        if (state.settings.enableVoiceNote !== false) {
+          document.getElementById('qr-status-bar').classList.remove('hidden');
+          document.getElementById('qr-video-progress').textContent = 'Ready ✓';
+        }
+      } else {
+        audioEl.pause();
+        audioEl.src = '';
+        audioEl.classList.add('hidden');
+        document.getElementById('btn-delete-record').classList.add('hidden');
+        document.getElementById('qr-status-bar').classList.add('hidden');
       }
 
-      if (ord.photoData) {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          state.uploadedPhotoData = ord.photoData;
-          state.uploadedPhotoImg = img;
-          document.getElementById('photo-uploaded-badge').classList.remove('hidden');
-          renderFrameGallery();
-          renderSizeGallery();
-          renderPreviewCanvas();
-          updatePriceBreakdown();
-        };
-        img.src = ord.photoData;
-      }
+      // Restore uploaded photo (prefer IndexedDB local copy, else Drive/URL with clean fallbacks)
+      const localPhotoData = await getOrderPhoto(ord.id);
+      const photoSrc = localPhotoData || ord.photoData || ord.finalImageData || '';
+      state.uploadedPhotoData = photoSrc;
+      state.uploadedPhotoImg = null;
+      state.photoLoading = !!photoSrc;
+      document.getElementById('cust-photo-input').value = '';
+      document.getElementById('photo-uploaded-badge').classList.toggle('hidden', !photoSrc);
 
+      // Switch to Create Order tab first so canvas & inputs are visible
       switchCustomerTab('create');
-      showToast(`Loaded Draft #${ord.orderNumber}`, 'info');
+      renderFrameGallery();
+      renderSizeGallery();
+      renderPreviewCanvas();
+      updatePriceBreakdown();
+
+      if (photoSrc) {
+        const buildPhotoCandidates = (src, fallbackSrc) => {
+          const candidates = [];
+          const addUnique = (u) => { if (u && !candidates.includes(u)) candidates.push(u); };
+          if (src.startsWith('data:')) {
+            addUnique(src);
+            return candidates;
+          }
+          // Extract Google Drive file ID to try direct, reliable image endpoints without CORS blocking
+          const driveMatch = src.match(/[?&]id=([a-zA-Z0-9_-]+)/) || src.match(/\/d\/([a-zA-Z0-9_-]+)/);
+          if (driveMatch && driveMatch[1]) {
+            const fid = driveMatch[1];
+            addUnique(`https://lh3.googleusercontent.com/d/${fid}=w1200`);
+            addUnique(`https://drive.google.com/thumbnail?id=${fid}&sz=w1200`);
+            addUnique(`https://drive.google.com/uc?export=view&id=${fid}`);
+          }
+          addUnique(src);
+          if (fallbackSrc && fallbackSrc !== src) {
+            const fbMatch = fallbackSrc.match(/[?&]id=([a-zA-Z0-9_-]+)/) || fallbackSrc.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (fbMatch && fbMatch[1]) {
+              addUnique(`https://lh3.googleusercontent.com/d/${fbMatch[1]}=w1200`);
+            }
+            addUnique(fallbackSrc);
+          }
+          return candidates;
+        };
+
+        const candidates = buildPhotoCandidates(photoSrc, ord.finalImageData || '');
+        const loadCandidate = (idx) => {
+          if (idx >= candidates.length) {
+            state.photoLoading = false;
+            renderPreviewCanvas();
+            return;
+          }
+          const img = new Image();
+          const url = candidates[idx];
+          if (!url.startsWith('data:')) {
+            img.referrerPolicy = 'no-referrer';
+          }
+          img.onload = () => {
+            if (state.editingOrderId !== ord.id) return;
+            state.photoLoading = false;
+            state.uploadedPhotoImg = img;
+            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+            renderPreviewCanvas();
+          };
+          img.onerror = () => loadCandidate(idx + 1);
+          img.src = url;
+        };
+        loadCandidate(0);
+      }
+
+      // Scroll straight to where the customer left off (first pending section)
+      const f = ord.fromAddress || {};
+      const t = ord.toAddress || {};
+      const fromComplete = !!(f.name && String(f.phone || '').length === 10 && f.address && f.city && f.state);
+      const toComplete = !!(t.name && String(t.phone || '').length === 10 && t.address && t.city && t.state);
+
+      let pendingHint = 'Ready to review & pay!';
+      let scrollTarget = null;
+      if (!photoSrc) {
+        pendingHint = 'Pending: Upload your photo';
+        scrollTarget = document.getElementById('cust-photo-input')?.closest('div');
+      } else if (!fromComplete) {
+        pendingHint = 'Pending: Complete From Full Address';
+        scrollTarget = document.getElementById('from-name');
+      } else if (!toComplete) {
+        pendingHint = 'Pending: Complete To Full Address';
+        scrollTarget = document.getElementById('to-name');
+      }
+
+      setTimeout(() => {
+        if (scrollTarget) {
+          scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (scrollTarget.tagName === 'INPUT') scrollTarget.focus();
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 150);
+
+      showToast(`Resumed Draft #${ord.orderNumber} — ${pendingHint}`, 'info');
     }
 
     // ==================== CUSTOMER: MY ORDERS & REFER ====================
@@ -2654,26 +2912,34 @@
         return;
       }
 
-      container.innerHTML = myOrders.map((o) => `
-        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+      container.innerHTML = myOrders.map((o) => {
+        const isDraft = String(o.status || 'Draft').toLowerCase() !== 'paid';
+        const thumbSrc = o.finalImageData || o.photoData || '';
+        return `
+        <div ${isDraft ? `onclick="loadDraftIntoEditor('${o.id}')"` : ''} class="bg-white rounded-2xl p-3.5 shadow-sm border ${isDraft ? 'border-amber-200 hover:border-amber-400 cursor-pointer active:scale-[0.99] transition' : 'border-slate-100'} space-y-2.5">
           <div class="flex gap-3">
-            <img src="${o.finalImageData}" alt="Order" class="w-20 h-24 rounded-xl object-contain bg-slate-100 shrink-0 border border-slate-200" />
+            ${thumbSrc
+              ? `<img src="${thumbSrc}" alt="Order" class="w-20 h-24 rounded-xl object-contain bg-slate-100 shrink-0 border border-slate-200" />`
+              : `<div class="w-20 h-24 rounded-xl bg-slate-100 shrink-0 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-400 text-center p-1">Draft<br/>Preview</div>`
+            }
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-xs font-extrabold text-indigo-700">#${o.orderNumber}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${!isDraft ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status || 'Draft'}</span>
               </div>
               <p class="text-xs font-bold text-slate-800 truncate">${o.frameName} • ${o.sizeName}</p>
               <p class="text-[11px] text-slate-500">Total: <strong class="text-slate-900">₹${o.totalAmount}</strong> (${o.courierZone})</p>
               <p class="text-[10px] text-slate-400">${new Date(o.updatedAt || o.createdAt).toLocaleString()}</p>
+              ${isDraft ? `<p class="text-[10px] font-bold text-amber-600">Tap to edit &amp; resume where you left off →</p>` : ''}
             </div>
           </div>
           <div class="flex gap-2 pt-1">
-            ${o.status === 'Draft' ? `<button onclick="loadDraftIntoEditor('${o.id}')" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">Resume &amp; Pay</button>` : ''}
-            ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="flex-1 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 Open QR Memory</button>` : ''}
+            ${isDraft ? `<button type="button" onclick="event.stopPropagation(); loadDraftIntoEditor('${o.id}')" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">✏️ Resume &amp; Pay</button>` : ''}
+            ${o.audioData ? `<button type="button" onclick="event.stopPropagation(); openMemoryView('${o.orderNumber}')" class="flex-1 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 Open QR Memory</button>` : ''}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function renderReferTab() {
@@ -2715,7 +2981,7 @@
       if (order.customText) {
         const textEl = document.getElementById('mem-custom-text');
         textEl.textContent = `"${order.customText}"`;
-        textEl.style.fontFamily = state.settings.messageFont || "'Playfair Display', serif";
+        textEl.style.fontFamily = order.customTextFont || state.settings.messageFont || "'Playfair Display', serif";
         textCard.classList.remove('hidden');
       } else {
         textCard.classList.add('hidden');
@@ -3550,8 +3816,20 @@
           saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
         }
         if (Array.isArray(res.orders)) {
+          const prevById = new Map(state.orders.map((o) => [o.id, o]));
           const newOrders = res.orders.filter((o) => !prevOrderIds.has(o.id));
-          state.orders = res.orders;
+          state.orders = res.orders.map((remoteOrd) => {
+            const localOrd = prevById.get(remoteOrd.id);
+            if (localOrd) {
+              return {
+                ...remoteOrd,
+                photoData: (localOrd.photoData && localOrd.photoData.startsWith('data:')) ? localOrd.photoData : remoteOrd.photoData,
+                finalImageData: (localOrd.finalImageData && localOrd.finalImageData.startsWith('data:')) ? localOrd.finalImageData : remoteOrd.finalImageData,
+                audioData: (localOrd.audioData && localOrd.audioData.startsWith('data:')) ? localOrd.audioData : remoteOrd.audioData
+              };
+            }
+            return remoteOrd;
+          });
           saveJSON(STORAGE_KEYS.ORDERS, state.orders);
           if (notifyNewOrders && newOrders.length > 0 && state.currentRole === 'admin') {
             showToast(`🔔 ${newOrders.length} new customer order(s) received!`, 'success');
@@ -3668,5 +3946,5 @@
       }
     });
   </script>
-
-</body></html>
+</body>
+</html>
