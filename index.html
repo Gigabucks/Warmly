@@ -53,18 +53,6 @@
           <p class="text-xs text-slate-500">Custom Photo Frames, Personalized Messages &amp; Voice Memories</p>
         </div>
 
-        <!-- Welcome Back Banner (Shows Sender Name if saved) -->
-        <div id="welcome-back-banner" class="hidden bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">Welcome Back</p>
-            <p id="welcome-back-name" class="text-sm font-extrabold text-indigo-950 truncate"></p>
-            <p id="welcome-back-email" class="text-[11px] text-indigo-700/80 truncate"></p>
-          </div>
-          <button onclick="useSavedEmail()" class="shrink-0 px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition">
-            Quick Login
-          </button>
-        </div>
-
         <!-- Customer OTP Login Form -->
         <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
           <div class="flex items-center justify-between">
@@ -1607,95 +1595,79 @@
     }
 
     // ==================== AUTH: CUSTOMER EMAIL + OTP ====================
-    function refreshSavedEmailBanner() {
-      const savedEmail = localStorage.getItem(STORAGE_KEYS.LAST_EMAIL);
-      const banner = document.getElementById('welcome-back-banner');
-      if (savedEmail) {
-        const cust = state.customers[savedEmail];
-        document.getElementById('welcome-back-name').textContent = (cust && cust.senderName) ? cust.senderName : 'Valued Customer';
-        document.getElementById('welcome-back-email').textContent = savedEmail;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function useSavedEmail() {
-      const savedEmail = localStorage.getItem(STORAGE_KEYS.LAST_EMAIL);
-      if (savedEmail) {
-        document.getElementById('cust-login-email').value = savedEmail;
-        sendCustomerOTP();
-      }
-    }
-
     async function sendCustomerOTP() {
       const email = document.getElementById('cust-login-email').value.trim().toLowerCase();
       const refCode = document.getElementById('cust-login-ref').value.trim().toUpperCase();
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showToast('Please enter a valid email address.', 'error');
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        showToast('Please enter a valid Email ID.', 'error');
         return;
       }
 
-      // Returning customer (already verified once) — log in directly without OTP
-      if (state.customers[email]) {
-        localStorage.setItem(STORAGE_KEYS.LAST_EMAIL, email);
-        state.currentRole = 'customer';
-        state.currentCustomerEmail = email;
-        state.pendingOtp = null;
-        openCustomerPortal();
-        const custName = state.customers[email].senderName;
-        showToast(custName ? `Welcome back, ${custName}!` : 'Welcome back! Logged in without OTP.', 'success');
-        return;
-      }
-
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      state.pendingOtp = otp;
-      state.pendingLoginEmail = email;
-      state.pendingLoginRef = refCode;
-
-      const s = state.settings;
-      const hasEmailJS = !!(s.emailjsPublicKey && s.emailjsServiceId && s.emailjsTemplateId && window.emailjs);
       const btn = document.getElementById('btn-send-otp');
-      btn.disabled = true;
-      btn.textContent = hasEmailJS ? 'Sending OTP Email...' : 'Generating OTP...';
+      const prevText = btn ? btn.textContent : 'Continue';
+      if (btn) { btn.disabled = true; btn.textContent = 'Please wait...'; }
 
-      const demoBox = document.getElementById('demo-otp-box');
+      try {
+        // Check cloud once if customer not yet in local cache
+        if (!state.customers[email] && state.settings.gasWebAppUrl) {
+          await syncFromGoogleSheet({ silent: true });
+        }
 
-      if (hasEmailJS) {
-        try {
-          emailjs.init({ publicKey: s.emailjsPublicKey });
-          const brand = s.brandName || 'FrameCraft Studio';
-          await emailjs.send(s.emailjsServiceId, s.emailjsTemplateId, {
-            to_email: email,
-            email: email,
-            user_email: email,
-            otp_code: otp,
-            passcode: otp,
-            otp: otp,
-            message: `Your 6-digit login OTP for ${brand} is: ${otp}`,
-            brand_name: brand
-          });
-          demoBox.classList.add('hidden');
-          showToast(`OTP sent to ${email}! Check your inbox.`, 'success');
-        } catch (err) {
-          showToast('EmailJS delivery failed. Check Admin EmailJS keys.', 'error');
-          btn.disabled = false;
-          btn.textContent = 'Continue';
+        // Returning customer (2nd login onwards): skip OTP and log in directly
+        if (state.customers[email]) {
+          completeCustomerLogin(email, refCode);
           return;
         }
-      } else {
-        document.getElementById('demo-otp-value').textContent = otp;
-        demoBox.classList.remove('hidden');
-        showToast('Demo OTP generated (Configure EmailJS in Admin for live emails).', 'info');
-      }
 
-      btn.disabled = false;
-      btn.textContent = 'Continue';
-      document.getElementById('otp-sent-to-label').textContent = `OTP sent to ${email}`;
-      document.getElementById('login-step-email').classList.add('hidden');
-      document.getElementById('login-step-otp').classList.remove('hidden');
+        // New user (1st login): generate 6-digit OTP
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        state.pendingOtp = otp;
+        state.pendingLoginEmail = email;
+        state.pendingLoginRef = refCode;
+
+        const hasEjs = !!(state.settings.emailjsPublicKey && state.settings.emailjsServiceId && state.settings.emailjsTemplateId && window.emailjs);
+        const demoBox = document.getElementById('demo-otp-box');
+        const demoVal = document.getElementById('demo-otp-value');
+
+        if (hasEjs) {
+          try {
+            window.emailjs.init({ publicKey: state.settings.emailjsPublicKey });
+            await window.emailjs.send(state.settings.emailjsServiceId, state.settings.emailjsTemplateId, {
+              to_email: email,
+              email: email,
+              otp_code: otp,
+              passcode: otp,
+              brand_name: state.settings.brandName || 'FrameCraft Studio',
+              message: `Your 6-digit login OTP is ${otp}`
+            });
+            if (demoBox) demoBox.classList.add('hidden');
+            showToast(`OTP sent to ${email}! Check Inbox or Spam.`, 'success');
+          } catch (err) {
+            if (demoVal) demoVal.textContent = otp;
+            if (demoBox) demoBox.classList.remove('hidden');
+            showToast(`EmailJS error (${err?.text || err?.message || 'check keys'}). Showing Demo OTP.`, 'warning');
+          }
+        } else {
+          if (demoVal) demoVal.textContent = otp;
+          if (demoBox) demoBox.classList.remove('hidden');
+          showToast('Demo Mode: 6-digit OTP generated below.', 'info');
+        }
+
+        document.getElementById('otp-sent-to-label').textContent = `OTP sent to ${email}`;
+        document.getElementById('login-step-email').classList.add('hidden');
+        document.getElementById('login-step-otp').classList.remove('hidden');
+        document.getElementById('cust-otp-input').value = '';
+        document.getElementById('cust-otp-input').focus();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevText; }
+      }
+    }
+
+    function resetLoginToEmail() {
+      state.pendingOtp = null;
+      document.getElementById('login-step-otp').classList.add('hidden');
+      document.getElementById('login-step-email').classList.remove('hidden');
       document.getElementById('cust-otp-input').value = '';
-      document.getElementById('cust-otp-input').focus();
     }
 
     function autofillDemoOTP() {
@@ -1704,89 +1676,55 @@
       }
     }
 
-    function resetLoginToEmail() {
-      document.getElementById('login-step-otp').classList.add('hidden');
-      document.getElementById('login-step-email').classList.remove('hidden');
-    }
-
     function verifyCustomerOTP() {
       const entered = document.getElementById('cust-otp-input').value.trim();
       if (!entered || entered !== state.pendingOtp) {
-        showToast('Invalid OTP. Please try again.', 'error');
+        showToast('Invalid 6-digit OTP. Please try again.', 'error');
         return;
       }
+      completeCustomerLogin(state.pendingLoginEmail, state.pendingLoginRef);
+    }
 
-      const email = state.pendingLoginEmail;
-      localStorage.setItem(STORAGE_KEYS.LAST_EMAIL, email);
-
-      if (!state.customers[email]) {
-        state.customers[email] = {
-          email,
+    function completeCustomerLogin(email, refCode) {
+      const normalized = email.trim().toLowerCase();
+      let isNew = false;
+      if (!state.customers[normalized]) {
+        isNew = true;
+        state.customers[normalized] = {
+          email: normalized,
           senderName: '',
-          referralCode: generateReferralCode(email),
+          referralCode: generateReferralCode(normalized),
           points: 0,
-          referredBy: state.pendingLoginRef || '',
+          referredBy: refCode || '',
           createdAt: Date.now()
         };
         saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
-        syncCustomerToGas(state.customers[email]);
+        syncCustomerToGas(state.customers[normalized]);
       }
 
       state.currentRole = 'customer';
-      state.currentCustomerEmail = email;
+      state.currentCustomerEmail = normalized;
       state.pendingOtp = null;
+      try { localStorage.setItem(STORAGE_KEYS.LAST_EMAIL, normalized); } catch {}
 
-      openCustomerPortal();
-      showToast('Logged in successfully!', 'success');
-    }
-
-    function openCustomerPortal() {
       document.getElementById('screen-login').classList.add('hidden');
       document.getElementById('screen-admin').classList.add('hidden');
       document.getElementById('screen-customer').classList.remove('hidden');
+      document.getElementById('cust-header-welcome').textContent = normalized;
 
-      const cust = state.customers[state.currentCustomerEmail];
-      const displayName = (cust && cust.senderName) ? `Welcome Back, ${cust.senderName}` : state.currentCustomerEmail;
-      document.getElementById('cust-header-welcome').textContent = displayName;
-
-      // Pre-fill sender name if known
-      if (cust && cust.senderName && !document.getElementById('from-name').value) {
-        document.getElementById('from-name').value = cust.senderName;
-      }
-
-      switchCustomerTab('create');
-      syncCustomerFontControls();
+      resetLoginToEmail();
+      resetOrderForm();
       renderFrameGallery();
       renderSizeGallery();
-      renderPreviewCanvas();
-      updatePriceBreakdown();
-      renderReferTab();
-      if (state.settings.gasWebAppUrl) {
-        syncFromGoogleSheet({ silent: true });
-      }
-    }
-    // ==================== CUSTOMER TABS ====================
-    function switchCustomerTab(tab) {
-      ['create', 'orders', 'refer'].forEach((t) => {
-        document.getElementById(`cust-view-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`cust-tab-${t}`).className = t === tab
-          ? 'py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
-          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
-      });
-      if (tab === 'orders') renderCustomerOrders();
-      if (tab === 'refer') renderReferTab();
-      if (state.settings.gasWebAppUrl) {
-        syncFromGoogleSheet({ silent: true });
-      }
-    }
+      renderCustomerOrders();
+      renderReferralTab();
+      switchCustomerTab('create');
+      showToast(isNew ? 'Email verified! Welcome!' : `Welcome back, ${normalized}!`, 'success');
 
-    async function manualCustomerSync() {
-      if (!state.settings.gasWebAppUrl) return;
-      const btn = document.getElementById('btn-cust-sync');
-      if (btn) btn.disabled = true;
-      const ok = await syncFromGoogleSheet({ silent: false });
-      if (btn) btn.disabled = false;
-      if (ok) showToast('Latest frame sizes & courier charges loaded! ✓', 'success');
+      if (state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true });
+        startCustomerAutoSync();
+      }
     }
 
     // ==================== AUTH: ADMIN LOGIN & LOGOUT ====================
@@ -1801,64 +1739,116 @@
     }
 
     function loginAsAdmin() {
-      const entered = document.getElementById('admin-password-input').value;
-      if (entered !== state.settings.adminPassword) {
+      const pass = document.getElementById('admin-password-input').value;
+      const expected = state.settings.adminPassword || 'admin123';
+      if (pass !== expected) {
         showToast('Incorrect admin password.', 'error');
         return;
       }
       closeAdminLoginModal();
       state.currentRole = 'admin';
+      state.currentCustomerEmail = null;
+
       document.getElementById('screen-login').classList.add('hidden');
       document.getElementById('screen-customer').classList.add('hidden');
       document.getElementById('screen-admin').classList.remove('hidden');
+
       applyBrandingAndSettings();
+      renderAdminOrders();
+      renderAdminFrames();
+      renderAdminSizes();
       switchAdminTab('orders');
-      startAdminAutoSync();
-      showToast('Logged in to Admin Dashboard.', 'success');
+      showToast('Logged in as Admin.', 'success');
+
+      if (state.settings.gasWebAppUrl) {
+        syncFromGoogleSheet({ silent: true });
+        startAdminAutoSync();
+      }
     }
 
     function logout() {
       stopAdminAutoSync();
+      stopCustomerAutoSync();
       state.currentRole = null;
       state.currentCustomerEmail = null;
       document.getElementById('screen-customer').classList.add('hidden');
       document.getElementById('screen-admin').classList.add('hidden');
       document.getElementById('screen-login').classList.remove('hidden');
+      document.getElementById('cust-login-email').value = '';
+      document.getElementById('cust-login-ref').value = '';
       resetLoginToEmail();
-      refreshSavedEmailBanner();
       showToast('Logged out.', 'info');
     }
 
+    async function manualCustomerSync() {
+      if (!state.settings.gasWebAppUrl) return;
+      showToast('Refreshing latest prices & frames...', 'info');
+      await syncFromGoogleSheet({ silent: false });
+    }
+
+    function switchCustomerTab(tab) {
+      ['create', 'orders', 'refer'].forEach((t) => {
+        const view = document.getElementById(`cust-view-${t}`);
+        const btn = document.getElementById(`cust-tab-${t}`);
+        const active = t === tab;
+        if (view) view.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.className = active
+            ? 'py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+            : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
+        }
+      });
+      if (tab === 'orders') renderCustomerOrders();
+      if (tab === 'refer') renderReferralTab();
+      if (tab === 'create') {
+        renderPreviewCanvas();
+        updatePriceBreakdown();
+      }
+    }
+
     // ==================== CUSTOMER ORDER EDITOR: PHOTO & FRAMES ====================
+    function optimizeImageDataUrl(dataUrl, maxDim = 1600, quality = 0.86) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          try {
+            resolve({ dataUrl: c.toDataURL('image/jpeg', quality), img });
+          } catch {
+            resolve({ dataUrl, img });
+          }
+        };
+        img.onerror = () => resolve({ dataUrl, img: null });
+        img.src = dataUrl;
+      });
+    }
+
     function handleCustomerPhotoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          // Optimize very large mobile camera photos so Drafts + Audio always save reliably
-          const maxDim = 1600;
-          let finalDataUrl = ev.target.result;
-          if (img.width > maxDim || img.height > maxDim) {
-            const scale = Math.min(maxDim / img.width, maxDim / img.height);
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale);
-            c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            finalDataUrl = c.toDataURL('image/jpeg', 0.88);
-          }
-          const readyImg = new Image();
-          readyImg.onload = () => {
-            state.uploadedPhotoData = finalDataUrl;
-            state.uploadedPhotoImg = readyImg;
-            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
-            renderPreviewCanvas();
-            showToast('Photo uploaded!', 'success');
-          };
-          readyImg.src = finalDataUrl;
-        };
-        img.src = ev.target.result;
+      reader.onload = async (ev) => {
+        const { dataUrl, img } = await optimizeImageDataUrl(ev.target.result);
+        state.uploadedPhotoData = dataUrl;
+        state.uploadedPhotoImg = img;
+        state.photoLoading = false;
+        document.getElementById('photo-uploaded-badge').classList.remove('hidden');
+        renderPreviewCanvas();
+        if (state.audioData && state.settings.enableVoiceNote !== false) {
+          generate10sMemoryVideo();
+        }
+        showToast('Photo uploaded!', 'success');
       };
       reader.readAsDataURL(file);
     }
@@ -1875,41 +1865,39 @@
     }
 
     function renderFrameGallery() {
-      const cats = ['All', 'Classic', 'Festive', 'Romantic', 'Polaroid', 'Custom'];
-      const catBar = document.getElementById('cust-frame-categories');
-      catBar.innerHTML = cats.map((c) => {
-        const count = c === 'All'
-          ? state.frames.length
-          : state.frames.filter((f) => (f.category || 'Custom') === c).length;
-        const active = state.custFrameCategory === c;
-        return `<button type="button" onclick="setCustomerFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${c} (${count})</button>`;
+      const catWrap = document.getElementById('cust-frame-categories');
+      const grid = document.getElementById('cust-frame-gallery');
+      if (!catWrap || !grid) return;
+
+      const categories = ['All', ...Array.from(new Set(state.frames.map((f) => f.category || 'Custom')))];
+      catWrap.innerHTML = categories.map((cat) => {
+        const active = state.custFrameCategory === cat;
+        return `<button type="button" onclick="setCustomerFrameCategory('${cat.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold transition ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${cat}</button>`;
       }).join('');
 
-      const list = state.custFrameCategory === 'All'
+      const filtered = state.custFrameCategory === 'All'
         ? state.frames
         : state.frames.filter((f) => (f.category || 'Custom') === state.custFrameCategory);
 
-      const selectedFrame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
-      if (selectedFrame) {
-        state.selectedFrameId = selectedFrame.id;
-        document.getElementById('selected-frame-label').textContent = `${selectedFrame.name} (${selectedFrame.category || 'Custom'})`;
+      if (!state.frames.some((f) => f.id === state.selectedFrameId) && state.frames.length) {
+        state.selectedFrameId = state.frames[0].id;
       }
 
-      const gallery = document.getElementById('cust-frame-gallery');
-      gallery.innerHTML = list.map((f) => {
+      const activeFrame = state.frames.find((f) => f.id === state.selectedFrameId);
+      const label = document.getElementById('selected-frame-label');
+      if (label && activeFrame) label.textContent = activeFrame.name;
+
+      grid.innerHTML = filtered.map((f) => {
         const isSel = f.id === state.selectedFrameId;
-        const swatch = f.imageData
-          ? `<img src="${f.imageData}" alt="${f.name}" class="w-full h-14 object-contain bg-slate-50 rounded-lg" />`
-          : `<div class="w-full h-14 rounded-lg flex items-center justify-center" style="background:${f.borderColor}; padding:5px;">
-               <div class="w-full h-full rounded border-2 bg-slate-100" style="border-color:${f.accentColor};"></div>
-             </div>`;
+        const previewHtml = f.imageData
+          ? `<img src="${f.imageData}" alt="${f.name}" class="w-full h-14 object-contain rounded-lg bg-slate-100" />`
+          : `<div class="w-full h-14 rounded-lg flex items-center justify-center p-1.5" style="background:${f.borderColor || '#1e293b'}; border: 2px solid ${f.accentColor || '#e2e8f0'}"><div class="w-full h-full bg-white/90 rounded-sm"></div></div>`;
         return `
-          <button type="button" onclick="selectFrame('${f.id}')" class="p-2 rounded-xl border-2 text-left transition ${isSel ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-100 bg-slate-50/50 hover:border-slate-200'}">
-            ${swatch}
-            <p class="text-[10px] font-extrabold text-slate-800 truncate mt-1.5">${f.name}</p>
-            <p class="text-[9px] font-semibold text-slate-400">${f.category || 'Custom'}</p>
-          </button>
-        `;
+          <button type="button" onclick="selectFrame('${f.id}')" class="p-2 rounded-2xl border-2 text-left transition ${isSel ? 'border-indigo-600 bg-indigo-50/70 shadow-sm' : 'border-slate-100 bg-white hover:border-slate-300'}">
+            ${previewHtml}
+            <p class="mt-1.5 text-[10px] font-bold text-slate-800 truncate">${f.name}</p>
+            <p class="text-[9px] text-slate-400 truncate">${f.category || 'Custom'}</p>
+          </button>`;
       }).join('');
     }
 
@@ -1921,108 +1909,79 @@
     }
 
     function renderSizeGallery() {
-      const selectedSize = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
-      if (selectedSize) {
-        state.selectedSizeId = selectedSize.id;
-        document.getElementById('selected-size-label').textContent = `${selectedSize.width}×${selectedSize.height} in • ₹${selectedSize.price}`;
-        document.getElementById('preview-size-badge').textContent = `${selectedSize.width}×${selectedSize.height} in`;
+      const grid = document.getElementById('cust-size-gallery');
+      if (!grid) return;
+      if (!state.sizes.some((s) => s.id === state.selectedSizeId) && state.sizes.length) {
+        state.selectedSizeId = state.sizes[0].id;
+      }
+      const activeSize = state.sizes.find((s) => s.id === state.selectedSizeId);
+      const label = document.getElementById('selected-size-label');
+      const badge = document.getElementById('preview-size-badge');
+      if (activeSize) {
+        if (label) label.textContent = `${activeSize.width}×${activeSize.height} in • ₹${activeSize.price}`;
+        if (badge) badge.textContent = `${activeSize.width}×${activeSize.height} in`;
       }
 
-      const gallery = document.getElementById('cust-size-gallery');
-      gallery.innerHTML = state.sizes.map((s) => {
+      grid.innerHTML = state.sizes.map((s) => {
         const isSel = s.id === state.selectedSizeId;
+        const imgTag = s.sampleImage
+          ? `<img src="${s.sampleImage}" alt="${s.name}" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" />`
+          : `<div class="w-10 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-extrabold text-slate-500 shrink-0">${s.width}×${s.height}</div>`;
         return `
-          <button type="button" onclick="selectSize('${s.id}')" class="p-2.5 rounded-2xl border-2 text-left flex items-center gap-2.5 transition ${isSel ? 'border-indigo-600 bg-indigo-50/60' : 'border-slate-100 bg-slate-50/60 hover:border-slate-200'}">
-            ${s.sampleImage
-              ? `<img src="${s.sampleImage}" alt="${s.name}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" />`
-              : `<div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[10px] font-extrabold text-indigo-600 shrink-0">${s.width}×${s.height}</div>`
-            }
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
-              <p class="text-[10px] text-slate-500">${s.width}×${s.height} inches</p>
-              <p class="text-xs font-extrabold text-emerald-700 mt-0.5">₹${s.price}</p>
+          <button type="button" onclick="selectSize('${s.id}')" class="p-2.5 rounded-2xl border-2 flex items-center gap-2.5 text-left transition ${isSel ? 'border-indigo-600 bg-indigo-50/70' : 'border-slate-100 bg-white hover:border-slate-300'}">
+            ${imgTag}
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${s.name}</p>
+              <p class="text-[10px] text-slate-500">${s.width} × ${s.height} in</p>
+              <p class="text-xs font-extrabold text-emerald-700">₹${s.price}</p>
             </div>
-          </button>
-        `;
+          </button>`;
       }).join('');
     }
 
+    // ==================== CUSTOM MESSAGE & CUSTOMER FONT CONTROLS ====================
     function handleMessageInput() {
-      const val = document.getElementById('cust-message-input').value.slice(0, 200);
-      state.customMessage = val;
-      document.getElementById('text-char-counter').textContent = `${val.length} / 200`;
+      const inp = document.getElementById('cust-message-input');
+      state.customMessage = inp ? inp.value : '';
+      const counter = document.getElementById('text-char-counter');
+      if (counter) counter.textContent = `${state.customMessage.length} / 200`;
       renderPreviewCanvas();
-    }
-
-    function syncCustomerFontControls() {
-      const fontSel = document.getElementById('cust-message-font');
-      const sizeInput = document.getElementById('cust-message-fontsize');
-      const sizeBadge = document.getElementById('cust-fontsize-display');
-      const msgInput = document.getElementById('cust-message-input');
-
-      const fontVal = state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif";
-      const sizeVal = Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24)));
-      state.customMessageFont = fontVal;
-      state.customMessageFontSize = sizeVal;
-
-      if (fontSel) fontSel.value = fontVal;
-      if (sizeInput) sizeInput.value = sizeVal;
-      if (sizeBadge) sizeBadge.textContent = `${sizeVal}px`;
-      if (msgInput) msgInput.style.fontFamily = fontVal;
     }
 
     function handleCustomerFontChange() {
-      const fontSel = document.getElementById('cust-message-font');
-      if (!fontSel) return;
-      state.customMessageFont = fontSel.value;
-      const msgInput = document.getElementById('cust-message-input');
-      if (msgInput) msgInput.style.fontFamily = state.customMessageFont;
-      renderPreviewCanvas();
+      const sel = document.getElementById('cust-message-font');
+      if (!sel) return;
+      state.customMessageFont = sel.value;
       if (document.fonts && document.fonts.load) {
-        document.fonts.load(`600 ${state.customMessageFontSize}px ${state.customMessageFont}`).then(() => {
-          renderPreviewCanvas();
-        }).catch(() => {});
+        document.fonts.load(`${state.customMessageFontSize}px ${state.customMessageFont}`).then(() => renderPreviewCanvas()).catch(() => renderPreviewCanvas());
+      } else {
+        renderPreviewCanvas();
       }
     }
 
     function handleCustomerFontSizeChange() {
-      const sizeInput = document.getElementById('cust-message-fontsize');
-      const sizeBadge = document.getElementById('cust-fontsize-display');
-      if (!sizeInput) return;
-      const sizeVal = Math.max(14, Math.min(56, Number(sizeInput.value || 24)));
-      state.customMessageFontSize = sizeVal;
-      if (sizeBadge) sizeBadge.textContent = `${sizeVal}px`;
+      const slider = document.getElementById('cust-message-fontsize');
+      if (!slider) return;
+      state.customMessageFontSize = Math.max(14, Math.min(56, Number(slider.value || 24)));
+      const disp = document.getElementById('cust-fontsize-display');
+      if (disp) disp.textContent = `${state.customMessageFontSize}px`;
       renderPreviewCanvas();
     }
 
     function stepCustomerFontSize(delta) {
-      const sizeInput = document.getElementById('cust-message-fontsize');
-      if (!sizeInput) return;
-      const next = Math.max(14, Math.min(56, Number(sizeInput.value || 24) + delta));
-      sizeInput.value = next;
+      const slider = document.getElementById('cust-message-fontsize');
+      if (!slider) return;
+      const next = Math.max(14, Math.min(56, Number(slider.value || 24) + delta));
+      slider.value = next;
       handleCustomerFontSizeChange();
     }
 
-    // ==================== CANVAS DRAWING ENGINE ====================
-    function drawCoverImage(ctx, img, x, y, w, h) {
-      const imgRatio = img.width / img.height;
-      const boxRatio = w / h;
-      let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      if (imgRatio > boxRatio) {
-        sw = img.height * boxRatio;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / boxRatio;
-        sy = (img.height - sh) / 2;
-      }
-      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-    }
-
+    // ==================== LIVE FRAME CANVAS PREVIEW ====================
     function wrapCanvasText(ctx, text, maxWidth) {
       const words = text.split(/\s+/);
       const lines = [];
       let current = '';
-      words.forEach((word) => {
+      for (const word of words) {
         const test = current ? `${current} ${word}` : word;
         if (ctx.measureText(test).width > maxWidth && current) {
           lines.push(current);
@@ -2030,216 +1989,192 @@
         } else {
           current = test;
         }
-      });
+      }
       if (current) lines.push(current);
-      return lines.slice(0, 4);
+      return lines;
     }
 
-    function drawFrameQrBadge(ctx, canvasW, canvasH, orderNumber) {
-      if (!window.qrcode || !orderNumber) return;
-      try {
-        const qr = qrcode(0, 'M');
-        qr.addData(getMemoryShareUrl(orderNumber));
-        qr.make();
-
-        const count = qr.getModuleCount();
-        const qrSize = Math.round(Math.min(canvasW, canvasH) * 0.145);
-        const pad = 8;
-        const labelH = 14;
-        const boxW = qrSize + pad * 2;
-        const boxH = qrSize + pad * 2 + labelH;
-        const bx = canvasW - boxW - 14;
-        const by = canvasH - boxH - 14;
-
-        ctx.save();
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = 'rgba(0,0,0,0.25)';
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.roundRect(bx, by, boxW, boxH, 10);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        const cell = qrSize / count;
-        ctx.fillStyle = '#0f172a';
-        for (let r = 0; r < count; r++) {
-          for (let c = 0; c < count; c++) {
-            if (qr.isDark(r, c)) {
-              ctx.fillRect(bx + pad + c * cell, by + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
-            }
-          }
-        }
-
-        ctx.fillStyle = '#334155';
-        ctx.font = 'bold 9px Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('SCAN ME', bx + boxW / 2, by + boxH - 5);
-        ctx.restore();
-      } catch {}
-    }
-
-    function renderPreviewCanvas(targetCanvas = null) {
-      const canvas = targetCanvas || document.getElementById('order-preview-canvas');
+    function renderPreviewCanvas() {
+      const canvas = document.getElementById('order-preview-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
 
       const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
       const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
+      const aspect = size ? (Number(size.width) / Number(size.height)) : 0.8;
 
-      const ratio = (size.width || 8) / (size.height || 10);
-      const baseH = 720;
-      const W = Math.max(480, Math.min(840, Math.round(baseH * ratio)));
-      const H = baseH;
-      canvas.width = W;
-      canvas.height = H;
+      const baseW = 600;
+      const baseH = Math.max(420, Math.min(820, Math.round(baseW / (aspect || 0.8))));
 
-      const isPolaroid = frame.style === 'polaroid';
       const fontSize = Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24)));
-      const msgFont = state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif";
-      const hasMsg = !!state.customMessage.trim();
-      const dynamicTextBarH = hasMsg ? Math.max(130, Math.min(240, Math.round(fontSize * 3.1) + 36)) : 48;
+      const fontFamily = state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif";
+      const lineHeight = Math.round(fontSize * 1.32);
 
-      const borderT = isPolaroid ? 34 : 44;
-      const borderSide = isPolaroid ? 34 : 44;
-      const borderB = isPolaroid ? Math.max(155, dynamicTextBarH) : dynamicTextBarH;
+      const border = frame && frame.style === 'polaroid' ? 32 : 44;
+      const msgText = (state.customMessage || '').trim();
+      ctx.font = `600 ${fontSize}px ${fontFamily}`;
+      const wrappedLines = msgText ? wrapCanvasText(ctx, msgText, baseW - border * 2 - 24).slice(0, 6) : [];
+      const extraBottom = wrappedLines.length > 0
+        ? Math.max(frame && frame.style === 'polaroid' ? 110 : 76, wrappedLines.length * lineHeight + 36)
+        : (frame && frame.style === 'polaroid' ? 96 : border);
 
-      // 1. Frame Outer Background
-      ctx.fillStyle = frame.borderColor || '#1e293b';
+      canvas.width = baseW;
+      canvas.height = baseH - border + extraBottom;
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Outer Frame Fill
+      ctx.fillStyle = (frame && frame.borderColor) || '#1e293b';
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = frame.accentColor || '#fde68a';
-      if (frame.style === 'ornate' || frame.style === 'festive') {
-        ctx.lineWidth = 4;
-        ctx.strokeRect(14, 14, W - 28, H - 28);
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(22, 22, W - 44, H - 44);
-        [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(([cx, cy]) => {
-          ctx.fillStyle = frame.accentColor || '#fde68a';
-          ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill();
-        });
-      } else if (frame.style === 'romantic') {
-        ctx.lineWidth = 3;
-        ctx.strokeRect(16, 16, W - 32, H - 32);
-        ctx.fillStyle = frame.accentColor || '#fbcfe8';
-        ctx.font = '20px serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('♥', 24, 30);
-        ctx.fillText('♥', W - 24, 30);
-      } else if (frame.style === 'wood') {
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      // Decorative inner accent line
+      ctx.strokeStyle = (frame && frame.accentColor) || '#e2e8f0';
+      ctx.lineWidth = frame && frame.style === 'ornate' ? 6 : 3;
+      ctx.strokeRect(12, 12, W - 24, H - 24);
+
+      if (frame && (frame.style === 'ornate' || frame.style === 'festive')) {
+        ctx.strokeStyle = frame.accentColor || '#fde68a';
         ctx.lineWidth = 2;
-        for (let y = 6; y < H; y += 12) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-        }
-        ctx.strokeStyle = frame.accentColor || '#d4a373';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(18, 18, W - 36, H - 36);
+        ctx.strokeRect(22, 22, W - 44, H - 44);
       }
 
-      // 2. Photo Window
-      const px = borderSide;
-      const py = borderT;
-      const pw = W - borderSide * 2;
-      const ph = H - borderT - borderB;
+      // Inner Photo Mat Area
+      const photoX = border;
+      const photoY = border;
+      const photoW = W - border * 2;
+      const photoH = H - border - extraBottom;
 
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(photoX, photoY, photoW, photoH);
 
       if (state.uploadedPhotoImg) {
-        drawCoverImage(ctx, state.uploadedPhotoImg, px, py, pw, ph);
+        const img = state.uploadedPhotoImg;
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        if (iw && ih) {
+          const scale = Math.max(photoW / iw, photoH / ih);
+          const dw = iw * scale;
+          const dh = ih * scale;
+          const dx = photoX + (photoW - dw) / 2;
+          const dy = photoY + (photoH - dh) / 2;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(photoX, photoY, photoW, photoH);
+          ctx.clip();
+          ctx.drawImage(img, dx, dy, dw, dh);
+          ctx.restore();
+        }
       } else {
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 22px Inter, sans-serif';
+        ctx.font = '600 18px Inter, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(state.photoLoading ? 'Loading Saved Photo...' : 'Upload Your Photo', px + pw / 2, py + ph / 2 - 6);
-        ctx.font = '14px Inter, sans-serif';
-        ctx.fillText(`${size.width}×${size.height} in • ${frame.name}`, px + pw / 2, py + ph / 2 + 22);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.photoLoading ? 'Loading saved photo...' : 'Upload your photo to preview', photoX + photoW / 2, photoY + photoH / 2);
       }
 
-      ctx.strokeStyle = frame.accentColor || '#e2e8f0';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(px, py, pw, ph);
-
-      // 3. Optional Custom PNG / External URL Overlay
-      if (frame.imageData) {
-        const cached = state.frameImageCache[frame.imageData];
-        if (cached && cached.complete && cached.naturalWidth > 0) {
-          ctx.drawImage(cached, 0, 0, W, H);
-        } else if (!cached) {
+      // Optional Custom PNG Frame Overlay
+      if (frame && frame.imageData) {
+        if (state.frameImageCache[frame.id]) {
+          try {
+            ctx.drawImage(state.frameImageCache[frame.id], 0, 0, W, H);
+          } catch {}
+        } else {
           const ov = new Image();
           ov.crossOrigin = 'anonymous';
-          ov.onload = () => renderPreviewCanvas();
+          ov.onload = () => {
+            state.frameImageCache[frame.id] = ov;
+            renderPreviewCanvas();
+          };
           ov.src = frame.imageData;
-          state.frameImageCache[frame.imageData] = ov;
         }
       }
 
-      // 4. Custom Message Text
-      const showQr = !!(state.audioData && state.settings.enableVoiceNote !== false);
-      if (hasMsg) {
-        const lineHeight = Math.round(fontSize * 1.18);
-        const qrReserve = showQr ? Math.round(Math.min(W, H) * 0.18) + 20 : 0;
-        const textAreaW = W - borderSide * 2 - qrReserve;
-        const textCenterX = borderSide + textAreaW / 2;
-
-        ctx.fillStyle = isPolaroid && frame.borderColor !== '#0f172a' ? '#1e293b' : '#ffffff';
-        ctx.font = `600 ${fontSize}px ${msgFont}`;
+      // Custom Message in Bottom Area
+      if (wrappedLines.length > 0) {
+        const isLightFrame = frame && (frame.borderColor === '#ffffff' || frame.borderColor === '#d1fae5' || frame.borderColor === '#fafaf9');
+        ctx.fillStyle = isLightFrame ? '#1e293b' : '#ffffff';
+        ctx.font = `600 ${fontSize}px ${fontFamily}`;
         ctx.textAlign = 'center';
-
-        const lines = wrapCanvasText(ctx, state.customMessage.trim(), textAreaW);
-        const totalTextH = lines.length * lineHeight;
-        const textStartY = py + ph + Math.max(fontSize + 8, Math.round((borderB - totalTextH) / 2) + Math.round(fontSize * 0.82));
-        lines.forEach((line, idx) => {
-          ctx.fillText(line, textCenterX, textStartY + idx * lineHeight);
+        ctx.textBaseline = 'middle';
+        const areaTop = photoY + photoH;
+        const areaHeight = H - areaTop;
+        const totalTextH = wrappedLines.length * lineHeight;
+        const startY = areaTop + (areaHeight - totalTextH) / 2 + lineHeight / 2;
+        wrappedLines.forEach((line, idx) => {
+          ctx.fillText(line, W / 2, startY + idx * lineHeight);
         });
       }
 
-      // 5. Scannable QR Code ONLY when Voice Audio is Captured
-      if (showQr) {
+      // Scannable Voice QR Code on Frame (when enabled & voice recorded)
+      const voiceEnabled = state.settings.enableVoiceNote !== false;
+      const qrBar = document.getElementById('qr-status-bar');
+      if (voiceEnabled && state.audioData && window.qrcode) {
         if (!state.draftOrderNumber) state.draftOrderNumber = generateOrderNumber();
-        drawFrameQrBadge(ctx, W, H, state.draftOrderNumber);
+        const qrUrl = getMemoryShareUrl(state.draftOrderNumber);
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(qrUrl);
+          qr.make();
+          const qrSize = 74;
+          const qx = photoX + photoW - qrSize - 10;
+          const qy = photoY + photoH - qrSize - 10;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(qx - 5, qy - 5, qrSize + 10, qrSize + 10);
+          const count = qr.getModuleCount();
+          const cell = qrSize / count;
+          ctx.fillStyle = '#0f172a';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                ctx.fillRect(qx + c * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
+              }
+            }
+          }
+          if (qrBar) qrBar.classList.remove('hidden');
+        } catch {}
+      } else {
+        if (qrBar) qrBar.classList.add('hidden');
       }
     }
 
-    // ==================== VOICE RECORDING (MAX 10S) + HIDDEN 10S VIDEO ====================
+    // ==================== VOICE RECORDING & 10S QR VIDEO ====================
     async function startVoiceRecording() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Microphone recording requires HTTPS on mobile.', 'error');
+        showToast('Microphone recording is not supported on this browser.', 'error');
         return;
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         state.audioChunks = [];
-        state.recordSeconds = 0;
-        const recorder = new MediaRecorder(stream);
-        state.mediaRecorder = recorder;
-
-        recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) state.audioChunks.push(e.data);
+        state.mediaRecorder = new MediaRecorder(stream);
+        state.mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) state.audioChunks.push(e.data);
         };
-        recorder.onstop = () => {
+        state.mediaRecorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
-          const blob = new Blob(state.audioChunks, { type: recorder.mimeType || 'audio/webm' });
+          const blob = new Blob(state.audioChunks, { type: state.mediaRecorder.mimeType || 'audio/webm' });
           const reader = new FileReader();
           reader.onloadend = () => {
             state.audioData = reader.result;
             const audioEl = document.getElementById('cust-audio-preview');
             audioEl.src = state.audioData;
+            audioEl.load();
             audioEl.classList.remove('hidden');
             document.getElementById('btn-delete-record').classList.remove('hidden');
-            if (!state.draftOrderNumber) state.draftOrderNumber = generateOrderNumber();
             renderPreviewCanvas();
-            generateHidden10sVideo();
-            showToast('Voice recorded! QR code added to your frame.', 'success');
+            generate10sMemoryVideo();
+            showToast('Voice note recorded! QR code added to frame.', 'success');
           };
           reader.readAsDataURL(blob);
         };
 
-        recorder.start();
+        state.mediaRecorder.start();
+        state.recordSeconds = 0;
+        document.getElementById('voice-timer').textContent = '00:00 / 00:10';
         document.getElementById('btn-start-record').classList.add('hidden');
         document.getElementById('btn-stop-record').classList.remove('hidden');
-        document.getElementById('voice-timer').textContent = '00:00 / 00:10';
 
+        clearInterval(state.recordTimerInterval);
         state.recordTimerInterval = setInterval(() => {
           state.recordSeconds += 1;
           const secStr = String(state.recordSeconds).padStart(2, '0');
@@ -2267,272 +2202,204 @@
       state.videoBlob = null;
       state.videoHasBakedAudio = false;
       const audioEl = document.getElementById('cust-audio-preview');
-      audioEl.pause();
-      audioEl.src = '';
-      audioEl.classList.add('hidden');
-      document.getElementById('btn-delete-record').classList.add('hidden');
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.classList.add('hidden');
+      }
+      document.getElementById('btn-delete-record')?.classList.add('hidden');
       document.getElementById('voice-timer').textContent = '00:00 / 00:10';
-      document.getElementById('qr-status-bar').classList.add('hidden');
       renderPreviewCanvas();
-      showToast('Voice recording & QR code removed.', 'info');
     }
 
-    async function generateHidden10sVideo() {
-      const qrBar = document.getElementById('qr-status-bar');
-      const progEl = document.getElementById('qr-video-progress');
-      qrBar.classList.remove('hidden');
-      progEl.textContent = 'Preparing QR Memory...';
-
-      if (typeof MediaRecorder === 'undefined') {
-        progEl.textContent = 'QR Ready ✓';
+    async function generate10sMemoryVideo() {
+      const progressEl = document.getElementById('qr-video-progress');
+      const previewCanvas = document.getElementById('order-preview-canvas');
+      if (!previewCanvas || !previewCanvas.captureStream || !window.MediaRecorder) {
+        if (progressEl) progressEl.textContent = 'QR Ready ✓';
         return;
       }
-
       try {
-        const srcCanvas = document.getElementById('order-preview-canvas');
+        if (progressEl) progressEl.textContent = 'Creating 10s QR Video...';
         const vCanvas = document.createElement('canvas');
         vCanvas.width = 480;
-        vCanvas.height = Math.round(480 * (srcCanvas.height / srcCanvas.width));
+        vCanvas.height = Math.round((previewCanvas.height / previewCanvas.width) * 480) || 600;
         const vCtx = vCanvas.getContext('2d');
-
-        const snapshot = new Image();
-        snapshot.src = srcCanvas.toDataURL('image/jpeg', 0.9);
-        await new Promise((res) => { snapshot.onload = res; });
-
-        const canvasStream = vCanvas.captureStream(24);
-        let combinedStream = canvasStream;
-        let bakedAudio = false;
-        let audioCtx = null;
-
-        if (state.audioData) {
-          try {
-            const resp = await fetch(state.audioData);
-            const arrBuf = await resp.arrayBuffer();
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            const decoded = await audioCtx.decodeAudioData(arrBuf);
-            const dest = audioCtx.createMediaStreamDestination();
-            const srcNode = audioCtx.createBufferSource();
-            srcNode.buffer = decoded;
-            srcNode.connect(dest);
-            srcNode.start(0);
-            combinedStream = new MediaStream([
-              ...canvasStream.getVideoTracks(),
-              ...dest.stream.getAudioTracks()
-            ]);
-            bakedAudio = true;
-          } catch {}
-        }
-
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-          ? 'video/webm;codecs=vp8,opus'
-          : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
-
-        const rec = mime ? new MediaRecorder(combinedStream, { mimeType: mime }) : new MediaRecorder(combinedStream);
+        const stream = vCanvas.captureStream(20);
         const chunks = [];
-        rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-        rec.onstop = () => {
-          state.videoBlob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
-          state.videoHasBakedAudio = bakedAudio;
-          if (audioCtx) audioCtx.close().catch(() => {});
-          progEl.textContent = '10s QR Video Ready ✓';
+        const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '' });
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        recorder.onstop = () => {
+          state.videoBlob = new Blob(chunks, { type: 'video/webm' });
+          state.videoHasBakedAudio = false;
+          if (progressEl) progressEl.textContent = 'QR Ready ✓';
         };
-
-        rec.start();
-        const durationMs = 10000;
-        const startTime = performance.now();
-
-        function drawFrame(now) {
-          const elapsed = now - startTime;
-          const t = Math.min(1, elapsed / durationMs);
-          progEl.textContent = `Generating QR Video ${Math.round(t * 100)}%`;
-
-          const scale = 1 + 0.08 * t;
-          const dw = vCanvas.width * scale;
-          const dh = vCanvas.height * scale;
+        recorder.start();
+        const start = performance.now();
+        const duration = 3500;
+        const step = (now) => {
+          const elapsed = now - start;
+          const pct = Math.min(1, elapsed / duration);
+          const zoom = 1 + pct * 0.06;
           vCtx.fillStyle = '#0f172a';
           vCtx.fillRect(0, 0, vCanvas.width, vCanvas.height);
-          vCtx.drawImage(snapshot, (vCanvas.width - dw) / 2, (vCanvas.height - dh) / 2, dw, dh);
-
-          vCtx.fillStyle = 'rgba(255,255,255,0.65)';
-          for (let i = 0; i < 12; i++) {
-            const barH = 6 + Math.abs(Math.sin(t * 20 + i)) * 16;
-            vCtx.fillRect(16 + i * 8, vCanvas.height - barH - 12, 4, barH);
+          const dw = vCanvas.width * zoom;
+          const dh = vCanvas.height * zoom;
+          vCtx.drawImage(previewCanvas, (vCanvas.width - dw) / 2, (vCanvas.height - dh) / 2, dw, dh);
+          if (elapsed < duration) {
+            requestAnimationFrame(step);
+          } else if (recorder.state !== 'inactive') {
+            recorder.stop();
           }
-
-          if (elapsed < durationMs) {
-            requestAnimationFrame(drawFrame);
-          } else if (rec.state !== 'inactive') {
-            rec.stop();
-          }
-        }
-        requestAnimationFrame(drawFrame);
+        };
+        requestAnimationFrame(step);
       } catch {
-        progEl.textContent = 'QR Ready ✓';
+        if (progressEl) progressEl.textContent = 'QR Ready ✓';
       }
     }
 
-    // ==================== ADDRESS SYNC & COURIER PRICING ====================
+    // ==================== ADDRESSES & COURIER PRICING ====================
     function toggleSameAsFrom() {
       const checked = document.getElementById('same-as-from-checkbox').checked;
       const fields = ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'];
       fields.forEach((f) => {
+        const fromEl = document.getElementById(`from-${f}`);
         const toEl = document.getElementById(`to-${f}`);
         if (!toEl) return;
-        if (checked) {
-          toEl.value = document.getElementById(`from-${f}`).value;
+        if (checked && fromEl) {
+          toEl.value = fromEl.value;
           toEl.readOnly = true;
           toEl.classList.add('bg-slate-100', 'text-slate-500');
+          toEl.classList.remove('bg-white');
         } else {
           toEl.readOnly = false;
           toEl.classList.remove('bg-slate-100', 'text-slate-500');
+          toEl.classList.add('bg-white');
         }
       });
       updatePriceBreakdown();
     }
 
     function syncSameAddressIfChecked() {
-      const cb = document.getElementById('same-as-from-checkbox');
-      if (cb && cb.checked) {
-        toggleSameAsFrom();
-      }
+      const chk = document.getElementById('same-as-from-checkbox');
+      if (!chk || !chk.checked) return;
+      ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
+        const fromEl = document.getElementById(`from-${f}`);
+        const toEl = document.getElementById(`to-${f}`);
+        if (fromEl && toEl) toEl.value = fromEl.value;
+      });
+      updatePriceBreakdown();
     }
 
-    function normalizeLocation(str) {
-      return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    function normalizeGeo(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
-    function calculateCourierInfo() {
-      const fromState = normalizeLocation(document.getElementById('from-state')?.value);
-      const toState = normalizeLocation(document.getElementById('to-state')?.value);
-      const fromCountry = normalizeLocation(document.getElementById('from-country')?.value || 'India');
-      const toCountry = normalizeLocation(document.getElementById('to-country')?.value || 'India');
+    function calculateCourier() {
+      const s = state.settings;
+      const localRate = Number(s.courierLocal ?? 50);
+      const stateRate = Number(s.courierState ?? 120);
+      const intlRate = Number(s.courierIntl ?? 650);
 
-      const storeState = normalizeLocation(state.settings.storeState);
-      const storeCountry = normalizeLocation(state.settings.storeCountry || 'India');
+      const toCountry = normalizeGeo(document.getElementById('to-country')?.value || 'India');
+      const toState = normalizeGeo(document.getElementById('to-state')?.value || '');
+      const fromCountry = normalizeGeo(document.getElementById('from-country')?.value || 'India');
+      const fromState = normalizeGeo(document.getElementById('from-state')?.value || '');
 
-      const refCountry = storeCountry || fromCountry || 'india';
-      const refState = storeState || fromState;
+      const homeCountry = normalizeGeo(s.storeCountry || fromCountry || 'India');
+      const homeState = normalizeGeo(s.storeState || fromState || '');
 
-      const localCharge = Number(state.settings.courierLocal ?? 50);
-      const stateCharge = Number(state.settings.courierState ?? 120);
-      const intlCharge = Number(state.settings.courierIntl ?? 650);
-
-      if (toCountry && refCountry && toCountry !== refCountry) {
-        return { zone: 'International', charge: intlCharge };
+      if (toCountry && homeCountry && toCountry !== homeCountry) {
+        return { zone: 'International', charge: intlRate };
       }
-      if (toState && refState && toState !== refState) {
-        return { zone: 'Other State', charge: stateCharge };
+      if (toState && homeState && toState !== homeState) {
+        return { zone: 'Other State', charge: stateRate };
       }
-      return { zone: 'Local', charge: localCharge };
+      return { zone: 'Local', charge: localRate };
     }
 
     function updatePriceBreakdown() {
       const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
-      const sizePrice = Number(size ? size.price : 0);
-      const courier = calculateCourierInfo();
+      const sizePrice = size ? Number(size.price || 0) : 0;
+      const courier = calculateCourier();
       const total = sizePrice + courier.charge;
 
-      document.getElementById('sum-size-label').textContent = `Frame Size (${size.name} ${size.width}×${size.height} in)`;
-      document.getElementById('sum-size-price').textContent = `₹${sizePrice}`;
-      document.getElementById('sum-courier-label').textContent = `Courier Charges (${courier.zone})`;
-      document.getElementById('sum-courier-price').textContent = `₹${courier.charge}`;
-      document.getElementById('sum-total-price').textContent = `₹${total}`;
+      const el = (id) => document.getElementById(id);
+      if (el('sum-size-label')) el('sum-size-label').textContent = size ? `${size.name} (${size.width}×${size.height} in)` : 'Frame Size';
+      if (el('sum-size-price')) el('sum-size-price').textContent = `₹${sizePrice}`;
+      if (el('sum-courier-label')) el('sum-courier-label').textContent = `Courier (${courier.zone})`;
+      if (el('sum-courier-price')) el('sum-courier-price').textContent = `₹${courier.charge}`;
+      if (el('sum-total-price')) el('sum-total-price').textContent = `₹${total}`;
     }
 
-    // ==================== SAVE DRAFT, PAYMENT & GREETINGS ====================
-    function collectOrderData(status, { strict = true } = {}) {
-      const readAddr = (p) => ({
-        name: document.getElementById(`${p}-name`).value.trim(),
-        phone: document.getElementById(`${p}-phone`).value.trim(),
-        address: document.getElementById(`${p}-address`).value.trim(),
-        city: document.getElementById(`${p}-city`).value.trim(),
-        pincode: document.getElementById(`${p}-pincode`).value.trim(),
-        state: document.getElementById(`${p}-state`).value.trim(),
-        country: document.getElementById(`${p}-country`).value.trim() || 'India'
-      });
+    // ==================== SAVE DRAFT & SAVE + PAY ====================
+    function getAddressFromInputs(prefix) {
+      return {
+        name: (document.getElementById(`${prefix}-name`)?.value || '').trim(),
+        phone: (document.getElementById(`${prefix}-phone`)?.value || '').replace(/\D/g, ''),
+        address: (document.getElementById(`${prefix}-address`)?.value || '').trim(),
+        city: (document.getElementById(`${prefix}-city`)?.value || '').trim(),
+        pincode: (document.getElementById(`${prefix}-pincode`)?.value || '').trim(),
+        state: (document.getElementById(`${prefix}-state`)?.value || '').trim(),
+        country: (document.getElementById(`${prefix}-country`)?.value || 'India').trim()
+      };
+    }
 
-      const fromAddress = readAddr('from');
-      const toAddress = readAddr('to');
-
-      if (strict) {
-        if (!state.uploadedPhotoData) {
-          showToast('Please upload a photo first.', 'error');
-          return null;
-        }
-        if (!fromAddress.name || fromAddress.phone.length !== 10 || !fromAddress.address || !fromAddress.city || !fromAddress.state) {
-          showToast('Please complete From Full Address with a 10-digit mobile number.', 'error');
-          return null;
-        }
-        if (!toAddress.name || toAddress.phone.length !== 10 || !toAddress.address || !toAddress.city || !toAddress.state) {
-          showToast('Please complete To Full Address with a 10-digit mobile number.', 'error');
-          return null;
-        }
-      } else {
-        const hasAnyProgress = !!(
-          state.uploadedPhotoData ||
-          state.customMessage.trim() ||
-          state.audioData ||
-          fromAddress.name ||
-          toAddress.name
-        );
-        if (!hasAnyProgress) {
-          showToast('Upload a photo or enter details before saving a draft.', 'warning');
-          return null;
-        }
-      }
-
-      const cust = state.customers[state.currentCustomerEmail];
-      if (cust && fromAddress.name) {
-        cust.senderName = fromAddress.name;
-        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
-        syncCustomerToGas(cust);
-        document.getElementById('cust-header-welcome').textContent = `Welcome Back, ${cust.senderName}`;
-      }
-
+    function collectOrderData(status = 'Draft') {
       const existing = state.editingOrderId ? state.orders.find((o) => o.id === state.editingOrderId) : null;
+      const id = existing ? existing.id : ('ord_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
       const orderNumber = existing ? existing.orderNumber : (state.draftOrderNumber || generateOrderNumber());
-      state.draftOrderNumber = orderNumber;
-
-      renderPreviewCanvas();
-      let finalImageData = '';
-      try {
-        finalImageData = document.getElementById('order-preview-canvas').toDataURL('image/jpeg', 0.88);
-      } catch {
-        // Fallback if a synced external/Drive photo tainted the canvas
-        finalImageData = (existing && existing.finalImageData) || state.uploadedPhotoData || '';
-      }
-
       const frame = state.frames.find((f) => f.id === state.selectedFrameId) || state.frames[0];
       const size = state.sizes.find((s) => s.id === state.selectedSizeId) || state.sizes[0];
-      const courier = calculateCourierInfo();
-      const voiceEnabled = state.settings.enableVoiceNote !== false;
+      const courier = calculateCourier();
+      const sizePrice = size ? Number(size.price || 0) : 0;
+
+      let finalImageData = existing ? (existing.finalImageData || '') : '';
+      try {
+        const canvas = document.getElementById('order-preview-canvas');
+        if (canvas) finalImageData = canvas.toDataURL('image/jpeg', 0.82);
+      } catch {
+        // Fallback if canvas was tainted by a cross-origin Drive image
+      }
+
+      const cust = state.customers[state.currentCustomerEmail] || {};
+      const fromAddr = getAddressFromInputs('from');
+      const toAddr = getAddressFromInputs('to');
+      if (fromAddr.name && state.customers[state.currentCustomerEmail] && !state.customers[state.currentCustomerEmail].senderName) {
+        state.customers[state.currentCustomerEmail].senderName = fromAddr.name;
+        saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+        syncCustomerToGas(state.customers[state.currentCustomerEmail]);
+      }
 
       return {
-        id: existing ? existing.id : 'ord_' + Date.now(),
+        id,
         orderNumber,
         status,
-        customerEmail: state.currentCustomerEmail,
-        frameId: frame.id,
-        frameName: frame.name,
-        frameCategory: frame.category || 'Custom',
-        sizeId: size.id,
-        sizeName: size.name,
-        sizeDimensions: `${size.width}×${size.height} in`,
-        sizePrice: Number(size.price),
+        customerEmail: state.currentCustomerEmail || '',
+        frameId: frame ? frame.id : '',
+        frameName: frame ? frame.name : '',
+        frameCategory: frame ? (frame.category || 'Custom') : '',
+        sizeId: size ? size.id : '',
+        sizeName: size ? size.name : '',
+        sizeDimensions: size ? `${size.width}×${size.height} in` : '',
+        sizePrice,
         courierZone: courier.zone,
         courierCharge: courier.charge,
-        totalAmount: Number(size.price) + courier.charge,
-        customText: state.customMessage.trim(),
-        customTextFont: state.customMessageFont || state.settings.messageFont || "'Playfair Display', serif",
-        customTextFontSize: Math.max(14, Math.min(56, Number(state.customMessageFontSize || state.settings.messageFontSize || 24))),
-        fromAddress,
-        toAddress,
-        photoData: state.uploadedPhotoData,
+        totalAmount: sizePrice + courier.charge,
+        paymentMethod: existing ? (existing.paymentMethod || '') : '',
+        customText: state.customMessage || '',
+        customTextFont: state.customMessageFont || state.settings.messageFont,
+        customTextFontSize: state.customMessageFontSize || 24,
+        fromAddress: fromAddr,
+        toAddress: toAddr,
+        sameAsFrom: !!document.getElementById('same-as-from-checkbox')?.checked,
+        photoData: state.uploadedPhotoData || (existing ? existing.photoData : ''),
         finalImageData,
-        audioData: voiceEnabled ? state.audioData : '',
-        hasVideo: !!(voiceEnabled && (state.videoBlob || (existing && existing.hasVideo))),
-        videoHasBakedAudio: !!(voiceEnabled && (state.videoHasBakedAudio || (existing && existing.videoHasBakedAudio))),
-        referralCodeUsed: (cust && cust.referredBy) ? cust.referredBy : '',
+        audioData: (state.settings.enableVoiceNote !== false) ? (state.audioData || '') : '',
+        hasVideo: !!(state.videoBlob || (existing && existing.hasVideo)),
+        videoUrl: existing ? (existing.videoUrl || '') : '',
+        videoHasBakedAudio: state.videoHasBakedAudio,
+        referralCodeUsed: cust.referredBy || '',
         createdAt: existing ? existing.createdAt : Date.now(),
         updatedAt: Date.now()
       };
@@ -2540,84 +2407,139 @@
 
     async function upsertOrder(order) {
       const idx = state.orders.findIndex((o) => o.id === order.id);
-      if (idx >= 0) state.orders[idx] = order;
-      else state.orders.unshift(order);
-      saveJSON(STORAGE_KEYS.ORDERS, state.orders);
-      if (order.photoData && order.photoData.startsWith('data:')) {
-        saveOrderPhoto(order.id, order.photoData);
+      if (idx >= 0) {
+        state.orders[idx] = order;
+      } else {
+        state.orders.unshift(order);
+      }
+      if (order.photoData && String(order.photoData).startsWith('data:')) {
+        await saveOrderPhoto(order.id, order.photoData);
       }
       if (state.videoBlob) {
-        saveOrderVideo(order.id, state.videoBlob);
+        await saveOrderVideo(order.id, state.videoBlob);
       }
-      return await syncOrderToGas(order, state.videoBlob);
+      saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+      syncOrderToGas(order, state.videoBlob);
+    }
+
+    function validateOrderForPayment() {
+      if (!state.uploadedPhotoData) {
+        showToast('Please upload your photo first.', 'error');
+        document.getElementById('cust-photo-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+      }
+      const from = getAddressFromInputs('from');
+      const to = getAddressFromInputs('to');
+      if (!from.name || from.phone.length !== 10 || !from.address || !from.city || !from.pincode || !from.state) {
+        showToast('Please complete all From Address fields (with 10-digit mobile).', 'error');
+        document.getElementById('from-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+      }
+      if (!to.name || to.phone.length !== 10 || !to.address || !to.city || !to.pincode || !to.state) {
+        showToast('Please complete all To Address fields (with 10-digit mobile).', 'error');
+        document.getElementById('to-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+      }
+      return true;
     }
 
     async function saveOrderAsDraft() {
-      const order = collectOrderData('Draft', { strict: false });
-      if (!order) return;
+      const order = collectOrderData('Draft');
       state.editingOrderId = order.id;
+      state.draftOrderNumber = order.orderNumber;
+      await upsertOrder(order);
       document.getElementById('editing-draft-num').textContent = `#${order.orderNumber}`;
       document.getElementById('editing-draft-banner').classList.remove('hidden');
-      showToast(`Saving Draft #${order.orderNumber}...`, 'info');
-      const res = await upsertOrder(order);
-      if (state.settings.gasWebAppUrl && res && !res.ok) {
-        showToast(`Draft #${order.orderNumber} saved on device (Cloud sync pending).`, 'warning');
-      } else {
-        showToast(`Order #${order.orderNumber} saved as Draft!`, 'success');
-      }
+      renderCustomerOrders();
+      showToast(`Draft #${order.orderNumber} saved! Resume anytime from My Orders.`, 'success');
     }
 
     async function saveAndOpenPayment() {
-      const order = collectOrderData('Draft', { strict: true });
-      if (!order) return;
+      if (!validateOrderForPayment()) return;
+      const order = collectOrderData('Draft');
       state.editingOrderId = order.id;
-      state.pendingPaymentOrderId = order.id;
+      state.draftOrderNumber = order.orderNumber;
       await upsertOrder(order);
-
-      document.getElementById('pay-modal-amount').textContent = `₹${order.totalAmount}`;
-      document.getElementById('pay-modal-order-num').textContent = `Order #${order.orderNumber}`;
-      document.getElementById('pay-upi-id-display').textContent = state.settings.upiId || 'framecraft@upi';
-      selectPaymentMethod('UPI');
-      renderPaymentQrCode(buildUpiUri(order, 'upi'));
-      document.getElementById('modal-payment').classList.remove('hidden');
-
-      // On mobile devices, automatically trigger UPI payment app chooser
-      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        launchUpiApp('upi');
-      }
+      openPaymentModal(order);
     }
 
-    function buildUpiUri(order, app = 'upi') {
-      const pa = encodeURIComponent((state.settings.upiId || 'framecraft@upi').trim());
-      const pn = encodeURIComponent((state.settings.brandName || 'FrameCraft Studio').trim());
-      const am = encodeURIComponent(Number(order.totalAmount || 0).toFixed(2));
-      const tn = encodeURIComponent(`Order #${order.orderNumber}`);
-      const query = `pa=${pa}&pn=${pn}&am=${am}&cu=INR&tn=${tn}`;
+    function resetOrderForm() {
+      state.editingOrderId = null;
+      state.draftOrderNumber = null;
+      state.uploadedPhotoData = '';
+      state.uploadedPhotoImg = null;
+      state.photoLoading = false;
+      state.customMessage = '';
+      state.customMessageFont = state.settings.messageFont || "'Playfair Display', serif";
+      state.customMessageFontSize = Math.max(14, Math.min(56, Number(state.settings.messageFontSize ?? 24)));
+      clearVoiceRecording();
 
-      if (app === 'gpay') return `tez://upi/pay?${query}`;
-      if (app === 'phonepe') return `phonepe://pay?${query}`;
-      if (app === 'paytm') return `paytmmp://pay?${query}`;
-      return `upi://pay?${query}`;
+      document.getElementById('editing-draft-banner')?.classList.add('hidden');
+      document.getElementById('photo-uploaded-badge')?.classList.add('hidden');
+      const photoInp = document.getElementById('cust-photo-input');
+      if (photoInp) photoInp.value = '';
+      const msgInp = document.getElementById('cust-message-input');
+      if (msgInp) msgInp.value = '';
+      const counter = document.getElementById('text-char-counter');
+      if (counter) counter.textContent = '0 / 200';
+      const fontSel = document.getElementById('cust-message-font');
+      if (fontSel) fontSel.value = state.customMessageFont;
+      const sizeSlider = document.getElementById('cust-message-fontsize');
+      if (sizeSlider) sizeSlider.value = state.customMessageFontSize;
+      const sizeDisp = document.getElementById('cust-fontsize-display');
+      if (sizeDisp) sizeDisp.textContent = `${state.customMessageFontSize}px`;
+
+      const chk = document.getElementById('same-as-from-checkbox');
+      if (chk) chk.checked = false;
+      ['from', 'to'].forEach((p) => {
+        ['name', 'phone', 'address', 'city', 'pincode', 'state'].forEach((f) => {
+          const el = document.getElementById(`${p}-${f}`);
+          if (el) {
+            el.value = '';
+            el.readOnly = false;
+            el.classList.remove('bg-slate-100', 'text-slate-500');
+            el.classList.add('bg-white');
+          }
+        });
+        const cEl = document.getElementById(`${p}-country`);
+        if (cEl) {
+          cEl.value = 'India';
+          cEl.readOnly = false;
+          cEl.classList.remove('bg-slate-100', 'text-slate-500');
+          cEl.classList.add('bg-white');
+        }
+      });
+
+      renderPreviewCanvas();
+      updatePriceBreakdown();
     }
 
-    function renderPaymentQrCode(upiUri) {
+    // ==================== PAYMENT MODAL & UPI QR LAUNCHER ====================
+    function buildUpiUrl(order, scheme = 'upi') {
+      const upiId = (state.settings.upiId || 'framecraft@upi').trim();
+      const brand = encodeURIComponent(state.settings.brandName || 'FrameCraft Studio');
+      const amount = Number(order.totalAmount || 0).toFixed(2);
+      const note = encodeURIComponent(`Order ${order.orderNumber}`);
+      const params = `pa=${encodeURIComponent(upiId)}&pn=${brand}&am=${amount}&cu=INR&tn=${note}`;
+      if (scheme === 'gpay') return `tez://upi/pay?${params}`;
+      if (scheme === 'phonepe') return `phonepe://pay?${params}`;
+      if (scheme === 'paytm') return `paytmmp://pay?${params}`;
+      return `upi://pay?${params}`;
+    }
+
+    function renderPaymentQrCode(upiUrl) {
       const canvas = document.getElementById('pay-upi-qr-canvas');
       if (!canvas || !window.qrcode) return;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       try {
-        const qr = qrcode(0, 'M');
-        qr.addData(upiUri);
+        const qr = window.qrcode(0, 'M');
+        qr.addData(upiUrl);
         qr.make();
-
         const count = qr.getModuleCount();
-        const size = 180;
         const pad = 10;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, size, size);
-
-        const cell = (size - pad * 2) / count;
+        const cell = (canvas.width - pad * 2) / count;
         ctx.fillStyle = '#0f172a';
         for (let r = 0; r < count; r++) {
           for (let c = 0; c < count; c++) {
@@ -2629,32 +2551,41 @@
       } catch {}
     }
 
-    function launchUpiApp(app = 'upi') {
-      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
-      if (!order) return;
+    function openPaymentModal(order) {
+      state.pendingPaymentOrderId = order.id;
+      state.selectedPaymentMethod = 'UPI';
+      document.getElementById('pay-modal-amount').textContent = `₹${order.totalAmount}`;
+      document.getElementById('pay-modal-order-num').textContent = `Order #${order.orderNumber}`;
+      document.getElementById('pay-upi-id-display').textContent = state.settings.upiId || 'framecraft@upi';
       selectPaymentMethod('UPI');
-      const uri = buildUpiUri(order, app);
-      const a = document.createElement('a');
-      a.href = uri;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      showToast('Opening payment app... Return here to confirm payment!', 'info');
-    }
+      renderPaymentQrCode(buildUpiUrl(order, 'upi'));
+      document.getElementById('modal-payment').classList.remove('hidden');
 
-    function downloadPaymentQr() {
-      const canvas = document.getElementById('pay-upi-qr-canvas');
-      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
-      if (!canvas) return;
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = `UPI_QR_${order ? order.orderNumber : 'Payment'}.png`;
-      a.click();
-      showToast('UPI QR Code saved!', 'success');
+      // On mobile devices, automatically prompt UPI payment app chooser
+      if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        setTimeout(() => {
+          try { window.location.href = buildUpiUrl(order, 'upi'); } catch {}
+        }, 350);
+      }
     }
 
     function closePaymentModal() {
       document.getElementById('modal-payment').classList.add('hidden');
+    }
+
+    function launchUpiApp(app) {
+      const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
+      if (!order) return;
+      window.location.href = buildUpiUrl(order, app);
+    }
+
+    function downloadPaymentQr() {
+      const canvas = document.getElementById('pay-upi-qr-canvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `Payment_QR_${state.draftOrderNumber || 'Order'}.png`;
+      a.click();
     }
 
     function copyUpiId() {
@@ -2666,7 +2597,8 @@
       ['UPI', 'Card', 'NetBanking'].forEach((m) => {
         const btn = document.getElementById(`pay-method-${m}`);
         if (!btn) return;
-        btn.className = m === method
+        const active = m === method;
+        btn.className = active
           ? 'py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold'
           : 'py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold';
       });
@@ -2676,32 +2608,26 @@
       const order = state.orders.find((o) => o.id === state.pendingPaymentOrderId);
       if (!order) return;
       order.status = 'Paid';
-      order.paymentMethod = state.selectedPaymentMethod;
+      order.paymentMethod = state.selectedPaymentMethod || 'UPI';
       order.updatedAt = Date.now();
+      await upsertOrder(order);
 
-      showToast('Confirming order & sending to store...', 'info');
-      const res = await upsertOrder(order);
-
-      const cust = state.customers[state.currentCustomerEmail];
-      if (cust && cust.referredBy && !cust.referralRewarded) {
+      // Award referral points to referrer if applicable
+      const cust = state.customers[order.customerEmail];
+      if (cust && cust.referredBy) {
         const referrer = Object.values(state.customers).find((c) => c.referralCode === cust.referredBy && c.email !== cust.email);
         if (referrer) {
-          referrer.points = Number(referrer.points || 0) + Number(state.settings.referralPoints || 50);
-          cust.referralRewarded = true;
+          referrer.points = Number(referrer.points || 0) + Number(state.settings.referralPoints ?? 50);
           saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
           syncCustomerToGas(referrer);
-          syncCustomerToGas(cust);
         }
-      }
-
-      if (state.settings.gasWebAppUrl && res && res.ok) {
-        showToast(`Order #${order.orderNumber} sent to store Admin! ✓`, 'success');
       }
 
       closePaymentModal();
       document.getElementById('greet-order-num').textContent = `#${order.orderNumber}`;
       document.getElementById('modal-greetings').classList.remove('hidden');
       resetOrderForm();
+      renderCustomerOrders();
     }
 
     function closeGreetingsModal() {
@@ -2709,255 +2635,207 @@
       switchCustomerTab('orders');
     }
 
-    function resetOrderForm() {
-      state.editingOrderId = null;
-      state.draftOrderNumber = null;
-      state.uploadedPhotoData = '';
-      state.uploadedPhotoImg = null;
-      state.customMessage = '';
-      state.customMessageFont = state.settings.messageFont || "'Playfair Display', serif";
-      state.customMessageFontSize = Math.max(14, Math.min(56, Number(state.settings.messageFontSize ?? 24)));
-      state.audioData = '';
-      state.videoBlob = null;
-      state.videoHasBakedAudio = false;
+    // ==================== MY ORDERS & RESUME DRAFT ====================
+    function getDriveFallbackUrls(url) {
+      if (!url) return [];
+      if (String(url).startsWith('data:')) return [url];
+      const m = String(url).match(/[?&]id=([^&]+)/) || String(url).match(/\/d\/([^/]+)/);
+      if (m && m[1]) {
+        const fid = m[1];
+        return [
+          `https://lh3.googleusercontent.com/d/${fid}=w1200`,
+          `https://drive.google.com/thumbnail?id=${fid}&sz=w1200`,
+          `https://drive.google.com/uc?export=view&id=${fid}`,
+          url
+        ];
+      }
+      return [url];
+    }
 
-      document.getElementById('editing-draft-banner').classList.add('hidden');
-      document.getElementById('photo-uploaded-badge').classList.add('hidden');
-      document.getElementById('cust-photo-input').value = '';
-      document.getElementById('cust-message-input').value = '';
-      document.getElementById('text-char-counter').textContent = '0 / 200';
-      syncCustomerFontControls();
-      document.getElementById('cust-audio-preview').classList.add('hidden');
-      document.getElementById('btn-delete-record').classList.add('hidden');
-      document.getElementById('voice-timer').textContent = '00:00 / 00:10';
-      document.getElementById('qr-status-bar').classList.add('hidden');
-      document.getElementById('same-as-from-checkbox').checked = false;
-      toggleSameAsFrom();
-      renderPreviewCanvas();
-      updatePriceBreakdown();
+    function loadImageWithFallbacks(url, onLoaded, onFailed) {
+      const urls = getDriveFallbackUrls(url);
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= urls.length) {
+          if (onFailed) onFailed();
+          return;
+        }
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => onLoaded(img, urls[idx]);
+        img.onerror = () => { idx += 1; tryNext(); };
+        img.src = urls[idx];
+      };
+      tryNext();
     }
 
     async function loadDraftIntoEditor(orderId) {
-      const ord = state.orders.find((o) => o.id === orderId);
-      if (!ord) {
-        showToast('Draft order not found.', 'error');
-        return;
-      }
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order) return;
 
-      state.editingOrderId = ord.id;
-      state.draftOrderNumber = ord.orderNumber;
-      state.selectedFrameId = state.frames.some((f) => f.id === ord.frameId) ? ord.frameId : state.frames[0].id;
-      state.selectedSizeId = state.sizes.some((s) => s.id === ord.sizeId) ? ord.sizeId : state.sizes[0].id;
-      state.custFrameCategory = 'All';
-      state.customMessage = ord.customText || '';
-      state.customMessageFont = ord.customTextFont || state.settings.messageFont || "'Playfair Display', serif";
-      state.customMessageFontSize = Math.max(14, Math.min(56, Number(ord.customTextFontSize || state.settings.messageFontSize || 24)));
-      state.audioData = ord.audioData || '';
-      state.videoHasBakedAudio = !!ord.videoHasBakedAudio;
-      state.videoBlob = ord.hasVideo ? await getOrderVideo(ord.id) : null;
+      switchCustomerTab('create');
+      state.editingOrderId = order.id;
+      state.draftOrderNumber = order.orderNumber;
+      state.selectedFrameId = order.frameId || state.frames[0]?.id;
+      state.selectedSizeId = order.sizeId || state.sizes[0]?.id;
+      state.customMessage = order.customText || '';
+      state.customMessageFont = order.customTextFont || state.settings.messageFont || "'Playfair Display', serif";
+      state.customMessageFontSize = Math.max(14, Math.min(56, Number(order.customTextFontSize || state.settings.messageFontSize || 24)));
 
-      document.getElementById('editing-draft-num').textContent = `#${ord.orderNumber}`;
+      document.getElementById('editing-draft-num').textContent = `#${order.orderNumber}`;
       document.getElementById('editing-draft-banner').classList.remove('hidden');
-      document.getElementById('cust-message-input').value = state.customMessage;
-      document.getElementById('text-char-counter').textContent = `${state.customMessage.length} / 200`;
-      syncCustomerFontControls();
 
-      // Unlock To-Address fields before populating so every draft field is editable
-      const sameCb = document.getElementById('same-as-from-checkbox');
-      if (sameCb) sameCb.checked = false;
-      ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
-        const toEl = document.getElementById(`to-${f}`);
-        if (toEl) {
-          toEl.readOnly = false;
-          toEl.classList.remove('bg-slate-100', 'text-slate-500');
-        }
-      });
+      const msgInp = document.getElementById('cust-message-input');
+      if (msgInp) msgInp.value = state.customMessage;
+      const counter = document.getElementById('text-char-counter');
+      if (counter) counter.textContent = `${state.customMessage.length} / 200`;
+      const fontSel = document.getElementById('cust-message-font');
+      if (fontSel) fontSel.value = state.customMessageFont;
+      const sizeSlider = document.getElementById('cust-message-fontsize');
+      if (sizeSlider) sizeSlider.value = state.customMessageFontSize;
+      const sizeDisp = document.getElementById('cust-fontsize-display');
+      if (sizeDisp) sizeDisp.textContent = `${state.customMessageFontSize}px`;
 
-      const fillAddr = (p, addr) => {
+      // Restore From & To Addresses (unlocking all fields first)
+      const chk = document.getElementById('same-as-from-checkbox');
+      if (chk) chk.checked = false;
+      const fillAddr = (prefix, addr) => {
         const a = addr || {};
-        document.getElementById(`${p}-name`).value = a.name || '';
-        document.getElementById(`${p}-phone`).value = a.phone || '';
-        document.getElementById(`${p}-address`).value = a.address || '';
-        document.getElementById(`${p}-city`).value = a.city || '';
-        document.getElementById(`${p}-pincode`).value = a.pincode || '';
-        document.getElementById(`${p}-state`).value = a.state || '';
-        document.getElementById(`${p}-country`).value = a.country || 'India';
+        ['name', 'phone', 'address', 'city', 'pincode', 'state', 'country'].forEach((f) => {
+          const el = document.getElementById(`${prefix}-${f}`);
+          if (!el) return;
+          el.readOnly = false;
+          el.classList.remove('bg-slate-100', 'text-slate-500');
+          el.classList.add('bg-white');
+          el.value = a[f] || (f === 'country' ? 'India' : '');
+        });
       };
-      fillAddr('from', ord.fromAddress);
-      fillAddr('to', ord.toAddress);
-
-      const audioEl = document.getElementById('cust-audio-preview');
-      if (state.audioData) {
-        audioEl.src = state.audioData;
-        audioEl.load();
-        audioEl.classList.remove('hidden');
-        document.getElementById('btn-delete-record').classList.remove('hidden');
-        if (state.settings.enableVoiceNote !== false) {
-          document.getElementById('qr-status-bar').classList.remove('hidden');
-          document.getElementById('qr-video-progress').textContent = 'Ready ✓';
-        }
-      } else {
-        audioEl.pause();
-        audioEl.src = '';
-        audioEl.classList.add('hidden');
-        document.getElementById('btn-delete-record').classList.add('hidden');
-        document.getElementById('qr-status-bar').classList.add('hidden');
+      fillAddr('from', order.fromAddress);
+      fillAddr('to', order.toAddress);
+      if (order.sameAsFrom && chk) {
+        chk.checked = true;
+        toggleSameAsFrom();
       }
 
-      // Restore uploaded photo (prefer IndexedDB local copy, else Drive/URL with clean fallbacks)
-      const localPhotoData = await getOrderPhoto(ord.id);
-      const photoSrc = localPhotoData || ord.photoData || ord.finalImageData || '';
+      // Restore Voice Audio
+      if (order.audioData) {
+        state.audioData = order.audioData;
+        const audioEl = document.getElementById('cust-audio-preview');
+        if (audioEl) {
+          audioEl.src = order.audioData;
+          audioEl.load();
+          audioEl.classList.remove('hidden');
+        }
+        document.getElementById('btn-delete-record')?.classList.remove('hidden');
+      } else {
+        clearVoiceRecording();
+      }
+
+      // Restore Photo (IndexedDB first, then order.photoData with Drive fallbacks)
+      const localPhoto = await getOrderPhoto(order.id);
+      const photoSrc = localPhoto || order.photoData || '';
       state.uploadedPhotoData = photoSrc;
       state.uploadedPhotoImg = null;
-      state.photoLoading = !!photoSrc;
-      document.getElementById('cust-photo-input').value = '';
-      document.getElementById('photo-uploaded-badge').classList.toggle('hidden', !photoSrc);
 
-      // Switch to Create Order tab first so canvas & inputs are visible
-      switchCustomerTab('create');
+      if (photoSrc) {
+        state.photoLoading = true;
+        document.getElementById('photo-uploaded-badge')?.classList.remove('hidden');
+        renderPreviewCanvas();
+        loadImageWithFallbacks(
+          photoSrc,
+          (img) => {
+            state.uploadedPhotoImg = img;
+            state.photoLoading = false;
+            renderPreviewCanvas();
+          },
+          () => {
+            state.photoLoading = false;
+            renderPreviewCanvas();
+          }
+        );
+      } else {
+        state.photoLoading = false;
+        document.getElementById('photo-uploaded-badge')?.classList.add('hidden');
+      }
+
       renderFrameGallery();
       renderSizeGallery();
       renderPreviewCanvas();
       updatePriceBreakdown();
 
-      if (photoSrc) {
-        const buildPhotoCandidates = (src, fallbackSrc) => {
-          const candidates = [];
-          const addUnique = (u) => { if (u && !candidates.includes(u)) candidates.push(u); };
-          if (src.startsWith('data:')) {
-            addUnique(src);
-            return candidates;
-          }
-          // Extract Google Drive file ID to try direct, reliable image endpoints without CORS blocking
-          const driveMatch = src.match(/[?&]id=([a-zA-Z0-9_-]+)/) || src.match(/\/d\/([a-zA-Z0-9_-]+)/);
-          if (driveMatch && driveMatch[1]) {
-            const fid = driveMatch[1];
-            addUnique(`https://lh3.googleusercontent.com/d/${fid}=w1200`);
-            addUnique(`https://drive.google.com/thumbnail?id=${fid}&sz=w1200`);
-            addUnique(`https://drive.google.com/uc?export=view&id=${fid}`);
-          }
-          addUnique(src);
-          if (fallbackSrc && fallbackSrc !== src) {
-            const fbMatch = fallbackSrc.match(/[?&]id=([a-zA-Z0-9_-]+)/) || fallbackSrc.match(/\/d\/([a-zA-Z0-9_-]+)/);
-            if (fbMatch && fbMatch[1]) {
-              addUnique(`https://lh3.googleusercontent.com/d/${fbMatch[1]}=w1200`);
-            }
-            addUnique(fallbackSrc);
-          }
-          return candidates;
-        };
-
-        const candidates = buildPhotoCandidates(photoSrc, ord.finalImageData || '');
-        const loadCandidate = (idx) => {
-          if (idx >= candidates.length) {
-            state.photoLoading = false;
-            renderPreviewCanvas();
-            return;
-          }
-          const img = new Image();
-          const url = candidates[idx];
-          if (!url.startsWith('data:')) {
-            img.referrerPolicy = 'no-referrer';
-          }
-          img.onload = () => {
-            if (state.editingOrderId !== ord.id) return;
-            state.photoLoading = false;
-            state.uploadedPhotoImg = img;
-            document.getElementById('photo-uploaded-badge').classList.remove('hidden');
-            renderPreviewCanvas();
-          };
-          img.onerror = () => loadCandidate(idx + 1);
-          img.src = url;
-        };
-        loadCandidate(0);
-      }
-
-      // Scroll straight to where the customer left off (first pending section)
-      const f = ord.fromAddress || {};
-      const t = ord.toAddress || {};
-      const fromComplete = !!(f.name && String(f.phone || '').length === 10 && f.address && f.city && f.state);
-      const toComplete = !!(t.name && String(t.phone || '').length === 10 && t.address && t.city && t.state);
-
-      let pendingHint = 'Ready to review & pay!';
-      let scrollTarget = null;
+      // Scroll to first pending step
+      const from = order.fromAddress || {};
+      const to = order.toAddress || {};
       if (!photoSrc) {
-        pendingHint = 'Pending: Upload your photo';
-        scrollTarget = document.getElementById('cust-photo-input')?.closest('div');
-      } else if (!fromComplete) {
-        pendingHint = 'Pending: Complete From Full Address';
-        scrollTarget = document.getElementById('from-name');
-      } else if (!toComplete) {
-        pendingHint = 'Pending: Complete To Full Address';
-        scrollTarget = document.getElementById('to-name');
+        document.getElementById('cust-photo-input')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Draft resumed — please upload your photo.', 'info');
+      } else if (!from.name || String(from.phone || '').length !== 10 || !from.address) {
+        document.getElementById('from-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Draft resumed — please complete From Address.', 'info');
+      } else if (!to.name || String(to.phone || '').length !== 10 || !to.address) {
+        document.getElementById('to-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast('Draft resumed — please complete To Address.', 'info');
+      } else {
+        showToast(`Draft #${order.orderNumber} loaded! Ready to edit or pay.`, 'success');
       }
-
-      setTimeout(() => {
-        if (scrollTarget) {
-          scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          if (scrollTarget.tagName === 'INPUT') scrollTarget.focus();
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-      }, 150);
-
-      showToast(`Resumed Draft #${ord.orderNumber} — ${pendingHint}`, 'info');
     }
 
-    // ==================== CUSTOMER: MY ORDERS & REFER ====================
     function renderCustomerOrders() {
-      const container = document.getElementById('cust-orders-list');
-      const myOrders = state.orders.filter((o) => o.customerEmail === state.currentCustomerEmail);
+      const list = document.getElementById('cust-orders-list');
+      if (!list) return;
+      const myOrders = state.orders.filter((o) => (o.customerEmail || '').toLowerCase() === (state.currentCustomerEmail || '').toLowerCase());
       if (!myOrders.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">You haven't placed any orders yet.</div>`;
+        list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No orders yet. Create your first custom frame!</div>`;
         return;
       }
 
-      container.innerHTML = myOrders.map((o) => {
-        const isDraft = String(o.status || 'Draft').toLowerCase() !== 'paid';
-        const thumbSrc = o.finalImageData || o.photoData || '';
+      list.innerHTML = myOrders.map((o) => {
+        const isPaid = o.status === 'Paid';
+        const badge = isPaid
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Paid ✓</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700">Draft</span>`;
+        const thumb = o.finalImageData || o.photoData || '';
         return `
-        <div ${isDraft ? `onclick="loadDraftIntoEditor('${o.id}')"` : ''} class="bg-white rounded-2xl p-3.5 shadow-sm border ${isDraft ? 'border-amber-200 hover:border-amber-400 cursor-pointer active:scale-[0.99] transition' : 'border-slate-100'} space-y-2.5">
-          <div class="flex gap-3">
-            ${thumbSrc
-              ? `<img src="${thumbSrc}" alt="Order" class="w-20 h-24 rounded-xl object-contain bg-slate-100 shrink-0 border border-slate-200" />`
-              : `<div class="w-20 h-24 rounded-xl bg-slate-100 shrink-0 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-400 text-center p-1">Draft<br/>Preview</div>`
-            }
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold text-indigo-700">#${o.orderNumber}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${!isDraft ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status || 'Draft'}</span>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex items-start gap-3">
+              ${thumb ? `<img src="${thumb}" referrerpolicy="no-referrer" alt="Frame" class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />` : `<div class="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center text-xl shrink-0">🖼️</div>`}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-xs font-extrabold text-slate-900">#${o.orderNumber}</p>
+                  ${badge}
+                </div>
+                <p class="text-[11px] font-semibold text-slate-600 truncate">${o.frameName || 'Frame'} • ${o.sizeName || ''} (${o.sizeDimensions || ''})</p>
+                <p class="text-xs font-extrabold text-indigo-700 mt-0.5">₹${o.totalAmount || 0} <span class="text-[10px] font-normal text-slate-400">(${o.courierZone || 'Local'})</span></p>
               </div>
-              <p class="text-xs font-bold text-slate-800 truncate">${o.frameName} • ${o.sizeName}</p>
-              <p class="text-[11px] text-slate-500">Total: <strong class="text-slate-900">₹${o.totalAmount}</strong> (${o.courierZone})</p>
-              <p class="text-[10px] text-slate-400">${new Date(o.updatedAt || o.createdAt).toLocaleString()}</p>
-              ${isDraft ? `<p class="text-[10px] font-bold text-amber-600">Tap to edit &amp; resume where you left off →</p>` : ''}
             </div>
-          </div>
-          <div class="flex gap-2 pt-1">
-            ${isDraft ? `<button type="button" onclick="event.stopPropagation(); loadDraftIntoEditor('${o.id}')" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm transition">✏️ Resume &amp; Pay</button>` : ''}
-            ${o.audioData ? `<button type="button" onclick="event.stopPropagation(); openMemoryView('${o.orderNumber}')" class="flex-1 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 Open QR Memory</button>` : ''}
-          </div>
-        </div>
-      `;
+            <div class="flex gap-2">
+              ${!isPaid ? `<button onclick="loadDraftIntoEditor('${o.id}')" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">✏️ Resume &amp; Pay</button>` : ''}
+              ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">📱 Play QR Memory</button>` : ''}
+            </div>
+          </div>`;
       }).join('');
     }
 
-    function renderReferTab() {
-      const cust = state.customers[state.currentCustomerEmail];
-      if (!cust) return;
-      document.getElementById('refer-points-balance').textContent = `${cust.points || 0} pts`;
-      document.getElementById('refer-code-display').textContent = cust.referralCode;
+    // ==================== REFER & EARN ====================
+    function renderReferralTab() {
+      const cust = state.customers[state.currentCustomerEmail] || { points: 0, referralCode: 'FC0000' };
+      const pts = document.getElementById('refer-points-balance');
+      const code = document.getElementById('refer-code-display');
+      if (pts) pts.textContent = `${cust.points || 0} pts`;
+      if (code) code.textContent = cust.referralCode || 'FC0000';
     }
 
     function copyReferralCode() {
       const cust = state.customers[state.currentCustomerEmail];
-      if (cust) copyTextToClipboard(cust.referralCode, 'Referral code copied!');
+      if (!cust) return;
+      copyTextToClipboard(cust.referralCode, 'Referral code copied!');
     }
 
     function shareReferralWhatsApp() {
       const cust = state.customers[state.currentCustomerEmail];
       if (!cust) return;
-      const msg = encodeURIComponent(`Order a custom photo frame on ${state.settings.brandName}! Use my referral code *${cust.referralCode}* when logging in. 🎁`);
+      const link = getCustomerStoreLink();
+      const msg = encodeURIComponent(`Order custom photo frames on *${state.settings.brandName}* using my referral code *${cust.referralCode}*!\n${link}`);
       window.open(`https://wa.me/?text=${msg}`, '_blank');
     }
 
@@ -2965,105 +2843,90 @@
     async function openMemoryView(orderNumber) {
       let order = state.orders.find((o) => o.orderNumber === orderNumber || o.id === orderNumber);
       if (!order && state.settings.gasWebAppUrl) {
-        showToast('Loading memory from cloud...', 'info');
-        const res = await gasGet({ action: 'getMemory', orderNumber });
-        if (res && res.ok && res.order) order = res.order;
+        try {
+          const res = await fetch(`${state.settings.gasWebAppUrl}?action=getMemory&orderNumber=${encodeURIComponent(orderNumber)}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (data && data.ok && data.order) order = data.order;
+        } catch {}
       }
       if (!order) {
-        showToast('Memory not found on this device.', 'warning');
+        showToast('Memory not found for this QR code.', 'error');
         return;
       }
 
-      document.getElementById('mem-order-label').textContent = `Order #${order.orderNumber} • ${order.frameName}`;
+      document.getElementById('mem-order-label').textContent = `Order #${order.orderNumber}`;
       document.getElementById('mem-photo').src = order.finalImageData || order.photoData || '';
 
       const textCard = document.getElementById('mem-text-card');
+      const textEl = document.getElementById('mem-custom-text');
       if (order.customText) {
-        const textEl = document.getElementById('mem-custom-text');
-        textEl.textContent = `"${order.customText}"`;
-        textEl.style.fontFamily = order.customTextFont || state.settings.messageFont || "'Playfair Display', serif";
+        textEl.textContent = order.customText;
+        textEl.style.fontFamily = order.customTextFont || state.settings.messageFont;
         textCard.classList.remove('hidden');
       } else {
         textCard.classList.add('hidden');
       }
 
       const audioCard = document.getElementById('mem-audio-card');
-      const audioPlayer = document.getElementById('mem-audio-player');
+      const audioEl = document.getElementById('mem-audio-player');
       if (order.audioData) {
-        audioPlayer.src = order.audioData;
+        audioEl.src = order.audioData;
+        audioEl.load();
         audioCard.classList.remove('hidden');
       } else {
-        audioPlayer.pause(); audioPlayer.src = '';
         audioCard.classList.add('hidden');
       }
 
       const videoCard = document.getElementById('mem-video-card');
-      const videoPlayer = document.getElementById('mem-video-player');
-      const videoBadge = document.getElementById('mem-video-badge');
-      let vBlob = order.hasVideo ? await getOrderVideo(order.id) : null;
-      if (vBlob) {
-        videoPlayer.src = URL.createObjectURL(vBlob);
+      const videoEl = document.getElementById('mem-video-player');
+      const localVid = await getOrderVideo(order.id);
+      if (localVid) {
+        videoEl.src = URL.createObjectURL(localVid);
         videoCard.classList.remove('hidden');
-        videoBadge.textContent = order.videoHasBakedAudio ? 'Includes Voice Audio' : 'Playable on Mobile';
       } else if (order.videoUrl) {
-        videoPlayer.src = order.videoUrl;
+        videoEl.src = order.videoUrl;
         videoCard.classList.remove('hidden');
-        videoBadge.textContent = order.videoHasBakedAudio ? 'Includes Voice Audio' : 'Cloud Video';
       } else {
-        videoPlayer.pause(); videoPlayer.src = '';
         videoCard.classList.add('hidden');
       }
 
-      const playBtn = document.getElementById('mem-play-both-btn');
-      const playLabel = document.getElementById('mem-play-both-label');
-      const hasVideo = !!(vBlob || order.videoUrl);
-      playBtn.dataset.baked = order.videoHasBakedAudio ? '1' : '0';
-      if (order.audioData || hasVideo) {
-        playBtn.classList.remove('hidden');
-        playLabel.textContent = (hasVideo && order.audioData) ? 'Play Audio & Video Together' : (hasVideo ? 'Play 10s Video Memory' : 'Play Voice Recording');
+      const playBoth = document.getElementById('mem-play-both-btn');
+      if (order.audioData || localVid || order.videoUrl) {
+        playBoth.classList.remove('hidden');
       } else {
-        playBtn.classList.add('hidden');
+        playBoth.classList.add('hidden');
       }
 
       document.getElementById('modal-memory-player').classList.remove('hidden');
     }
 
-    function playMemoryMediaTogether() {
-      const videoPlayer = document.getElementById('mem-video-player');
-      const audioPlayer = document.getElementById('mem-audio-player');
-      const baked = document.getElementById('mem-play-both-btn').dataset.baked === '1';
-
-      if (videoPlayer.src && !document.getElementById('mem-video-card').classList.contains('hidden')) {
-        videoPlayer.currentTime = 0;
-        videoPlayer.play().catch(() => {});
-        if (!baked && audioPlayer.src) {
-          audioPlayer.currentTime = 0;
-          audioPlayer.play().catch(() => {});
-        }
-      } else if (audioPlayer.src) {
-        audioPlayer.currentTime = 0;
-        audioPlayer.play().catch(() => {});
-      }
-    }
-
     function closeMemoryView() {
-      document.getElementById('mem-video-player').pause();
-      document.getElementById('mem-audio-player').pause();
+      document.getElementById('mem-audio-player')?.pause();
+      document.getElementById('mem-video-player')?.pause();
       document.getElementById('modal-memory-player').classList.add('hidden');
     }
 
-    // ==================== ADMIN: TABS & ORDERS ====================
+    function playMemoryMediaTogether() {
+      const vid = document.getElementById('mem-video-player');
+      const aud = document.getElementById('mem-audio-player');
+      if (vid && vid.src) { vid.currentTime = 0; vid.play().catch(() => {}); }
+      if (aud && aud.src) { aud.currentTime = 0; aud.play().catch(() => {}); }
+    }
+
+    // ==================== ADMIN DASHBOARD: TABS & ORDERS ====================
     function switchAdminTab(tab) {
       ['orders', 'frames', 'settings'].forEach((t) => {
-        document.getElementById(`admin-view-${t}`).classList.toggle('hidden', t !== tab);
-        document.getElementById(`admin-tab-${t}`).className = t === tab
-          ? 'py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
-          : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+        const view = document.getElementById(`admin-view-${t}`);
+        const btn = document.getElementById(`admin-tab-${t}`);
+        const active = t === tab;
+        if (view) view.classList.toggle('hidden', !active);
+        if (btn) {
+          btn.className = active
+            ? 'py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+            : 'py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
+        }
       });
-      if (tab === 'orders') {
-        renderAdminOrders();
-        if (state.settings.gasWebAppUrl) syncFromGoogleSheet({ silent: true });
-      }
+      if (tab === 'orders') renderAdminOrders();
       if (tab === 'frames') { renderAdminFrames(); renderAdminSizes(); }
       if (tab === 'settings') applyBrandingAndSettings();
     }
@@ -3073,169 +2936,137 @@
       ['All', 'Paid', 'Draft', 'CustomerWise'].forEach((f) => {
         const btn = document.getElementById(`filter-ord-${f}`);
         if (!btn) return;
-        btn.className = f === filter
+        const active = f === filter;
+        btn.className = active
           ? 'shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white'
           : 'shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200';
       });
       renderAdminOrders();
     }
 
-    function renderAdminCustomerSummary() {
-      const container = document.getElementById('admin-customer-summary-list');
-      const summaryMap = {};
-      Object.values(state.customers || {}).forEach((c) => {
-        const email = (c.email || '').toLowerCase();
-        if (!email) return;
-        summaryMap[email] = {
-          email, senderName: c.senderName || '', phone: '',
-          totalOrders: 0, paidOrders: 0, draftOrders: 0, totalPaid: 0, draftValue: 0,
-          points: Number(c.points || 0), orders: []
-        };
-      });
-
-      state.orders.forEach((o) => {
-        const email = (o.customerEmail || 'unknown').toLowerCase();
-        if (!summaryMap[email]) {
-          summaryMap[email] = {
-            email, senderName: '', phone: '',
-            totalOrders: 0, paidOrders: 0, draftOrders: 0, totalPaid: 0, draftValue: 0,
-            points: 0, orders: []
-          };
-        }
-        const entry = summaryMap[email];
-        entry.totalOrders += 1;
-        if (o.status === 'Paid') {
-          entry.paidOrders += 1;
-          entry.totalPaid += Number(o.totalAmount || 0);
-        } else {
-          entry.draftOrders += 1;
-          entry.draftValue += Number(o.totalAmount || 0);
-        }
-        if (!entry.senderName && o.fromAddress?.name) entry.senderName = o.fromAddress.name;
-        if (!entry.phone && o.fromAddress?.phone) entry.phone = o.fromAddress.phone;
-        entry.orders.push(o);
-      });
-
-      const list = Object.values(summaryMap).sort((a, b) => b.totalPaid - a.totalPaid || b.totalOrders - a.totalOrders);
-      if (!list.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No customers found yet.</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map((c) => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
-          <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2">
-            <div class="min-w-0">
-              <p class="text-sm font-extrabold text-slate-900 truncate">${c.senderName || 'Customer'}</p>
-              <p class="text-[11px] text-slate-500 truncate">${c.email}${c.phone ? ` • 📞 ${c.phone}` : ''}</p>
-            </div>
-            <span class="shrink-0 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">₹${c.totalPaid}</span>
-          </div>
-          <div class="grid grid-cols-4 gap-1.5 text-center">
-            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-slate-400">Total</p><p class="text-sm font-extrabold text-slate-800">${c.totalOrders}</p></div>
-            <div class="bg-emerald-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-emerald-600">Paid</p><p class="text-sm font-extrabold text-emerald-700">${c.paidOrders}</p></div>
-            <div class="bg-amber-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-amber-600">Draft</p><p class="text-sm font-extrabold text-amber-700">${c.draftOrders}</p></div>
-            <div class="bg-purple-50/70 rounded-xl p-2"><p class="text-[9px] font-bold uppercase text-purple-600">Points</p><p class="text-sm font-extrabold text-purple-700">${c.points}</p></div>
-          </div>
-          ${c.orders.length ? `
-            <div class="space-y-1 pt-1">
-              ${c.orders.map((ord) => `
-                <div class="flex items-center justify-between text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg">
-                  <span class="font-bold text-indigo-700">#${ord.orderNumber} <span class="font-medium text-slate-600">• ${ord.frameName}</span></span>
-                  <span class="font-bold ${ord.status === 'Paid' ? 'text-emerald-700' : 'text-amber-600'}">₹${ord.totalAmount} (${ord.status})</span>
-                </div>
-              `).join('')}
-            </div>
-          ` : ''}
-        </div>
-      `).join('');
-    }
-
     function renderAdminOrders() {
+      const total = state.orders.length;
       const paid = state.orders.filter((o) => o.status === 'Paid');
       const drafts = state.orders.filter((o) => o.status !== 'Paid');
       const revenue = paid.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
 
-      document.getElementById('stat-total-orders').textContent = state.orders.length;
+      document.getElementById('stat-total-orders').textContent = total;
       document.getElementById('stat-paid-orders').textContent = paid.length;
       document.getElementById('stat-draft-orders').textContent = drafts.length;
       document.getElementById('stat-revenue').textContent = `₹${revenue}`;
 
-      const list = document.getElementById('admin-orders-list');
-      const custSummaryList = document.getElementById('admin-customer-summary-list');
+      const ordersList = document.getElementById('admin-orders-list');
+      const summaryList = document.getElementById('admin-customer-summary-list');
 
       if (state.adminOrderFilter === 'CustomerWise') {
-        list.classList.add('hidden');
-        custSummaryList.classList.remove('hidden');
-        renderAdminCustomerSummary();
+        ordersList.classList.add('hidden');
+        summaryList.classList.remove('hidden');
+        renderCustomerWiseSummary();
         return;
       }
-      list.classList.remove('hidden');
-      custSummaryList.classList.add('hidden');
 
-      const filtered = state.adminOrderFilter === 'All'
-        ? state.orders
-        : state.orders.filter((o) => o.status === state.adminOrderFilter);
+      summaryList.classList.add('hidden');
+      ordersList.classList.remove('hidden');
+
+      const filtered = state.orders.filter((o) => {
+        if (state.adminOrderFilter === 'Paid') return o.status === 'Paid';
+        if (state.adminOrderFilter === 'Draft') return o.status !== 'Paid';
+        return true;
+      });
 
       if (!filtered.length) {
-        list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No orders in this category.</div>`;
+        ordersList.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No orders in this filter.</div>`;
         return;
       }
 
-      const fmtAddr = (a) => a ? `${a.name} (${a.phone}), ${a.address}, ${a.city}, ${a.state} - ${a.pincode}, ${a.country}` : '-';
-
-      list.innerHTML = filtered.map((o) => `
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <p class="text-xs font-extrabold text-indigo-700">#${o.orderNumber} <span class="text-slate-400 font-medium">• ${o.customerEmail}</span></p>
-              <p class="text-[11px] text-slate-500">${o.frameName} (${o.sizeName} ${o.sizeDimensions})</p>
+      ordersList.innerHTML = filtered.map((o) => {
+        const isPaid = o.status === 'Paid';
+        const from = o.fromAddress || {};
+        const to = o.toAddress || {};
+        const thumb = o.finalImageData || o.photoData || '';
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
+            <div class="flex items-start gap-3">
+              ${thumb ? `<img src="${thumb}" referrerpolicy="no-referrer" alt="Order" class="w-16 h-16 rounded-xl object-cover bg-slate-100 shrink-0" />` : `<div class="w-16 h-16 rounded-xl bg-slate-100 flex items-center justify-center text-xl shrink-0">🖼️</div>`}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-900">#${o.orderNumber}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status}</span>
+                </div>
+                <p class="text-[11px] font-bold text-indigo-700 truncate">${o.customerEmail || 'Guest'}</p>
+                <p class="text-[11px] text-slate-600 truncate">${o.frameName || ''} • ${o.sizeName || ''} (${o.sizeDimensions || ''})</p>
+                <p class="text-xs font-extrabold text-slate-900 mt-0.5">₹${o.totalAmount || 0} <span class="text-[10px] font-normal text-slate-400">(${o.courierZone || 'Local'} ₹${o.courierCharge || 0})</span></p>
+              </div>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${o.status} • ₹${o.totalAmount}</span>
-          </div>
-
-          <div class="flex gap-3 items-start">
-            <img src="${o.finalImageData}" alt="Final Frame" class="w-24 h-28 rounded-xl object-contain bg-slate-100 border border-slate-200 shrink-0" />
-            <div class="text-[11px] text-slate-600 space-y-1 flex-1 min-w-0">
-              <p><strong>Message:</strong> ${o.customText || '<span class="text-slate-400">None</span>'}</p>
-              <p><strong>Courier:</strong> ${o.courierZone} (₹${o.courierCharge})</p>
-              ${o.paymentMethod ? `<p><strong>Paid via:</strong> ${o.paymentMethod}</p>` : ''}
+            ${o.customText ? `<p class="text-[11px] bg-slate-50 rounded-xl px-3 py-1.5 text-slate-700">💬 "${o.customText}"</p>` : ''}
+            <div class="grid grid-cols-2 gap-2 text-[10px] bg-slate-50 rounded-xl p-2.5 text-slate-600">
+              <div><strong class="text-slate-800">From:</strong> ${from.name || '-'} (${from.phone || '-'})<br/>${from.city || ''}, ${from.state || ''} ${from.pincode || ''}</div>
+              <div><strong class="text-slate-800">To:</strong> ${to.name || '-'} (${to.phone || '-'})<br/>${to.city || ''}, ${to.state || ''} ${to.pincode || ''}</div>
             </div>
-          </div>
-
-          <div class="bg-slate-50 rounded-xl p-2.5 text-[10px] text-slate-600 space-y-1">
-            <p><strong class="text-indigo-700">FROM:</strong> ${fmtAddr(o.fromAddress)}</p>
-            <p><strong class="text-emerald-700">TO:</strong> ${fmtAddr(o.toAddress)}</p>
-          </div>
-
-          ${o.audioData ? `<audio controls src="${o.audioData}" class="w-full h-9"></audio>` : ''}
-
-          <div class="flex gap-2">
-            <button onclick="downloadOrderImage('${o.id}')" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">⬇️ Download Final PNG</button>
-            ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="px-3 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">📱 QR View</button>` : ''}
-          </div>
-        </div>
-      `).join('');
+            <div class="flex flex-wrap gap-1.5">
+              ${o.finalImageData ? `<a href="${o.finalImageData}" download="Frame_${o.orderNumber}.jpg" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold">⬇️ Framed Image</a>` : ''}
+              ${o.photoData ? `<a href="${o.photoData}" download="Photo_${o.orderNumber}.jpg" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">⬇️ Raw Photo</a>` : ''}
+              ${o.audioData ? `<button onclick="openMemoryView('${o.orderNumber}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-bold">🎙️ Play Memory</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    function downloadOrderImage(orderId) {
-      const ord = state.orders.find((o) => o.id === orderId);
-      if (!ord || !ord.finalImageData) return;
-      const a = document.createElement('a');
-      a.href = ord.finalImageData;
-      a.download = `${ord.orderNumber}_${ord.frameName.replace(/\s+/g, '_')}.png`;
-      a.target = '_blank';
-      a.click();
+    function renderCustomerWiseSummary() {
+      const container = document.getElementById('admin-customer-summary-list');
+      if (!container) return;
+      const map = {};
+      Object.values(state.customers).forEach((c) => {
+        const em = (c.email || '').toLowerCase();
+        if (!em) return;
+        map[em] = { email: em, name: c.senderName || '', phone: '', total: 0, paid: 0, drafts: 0, paidAmt: 0, draftAmt: 0, points: Number(c.points || 0), orders: [] };
+      });
+      state.orders.forEach((o) => {
+        const em = (o.customerEmail || 'unknown').toLowerCase();
+        if (!map[em]) map[em] = { email: em, name: '', phone: '', total: 0, paid: 0, drafts: 0, paidAmt: 0, draftAmt: 0, points: 0, orders: [] };
+        const e = map[em];
+        e.total += 1;
+        if (o.status === 'Paid') { e.paid += 1; e.paidAmt += Number(o.totalAmount || 0); }
+        else { e.drafts += 1; e.draftAmt += Number(o.totalAmount || 0); }
+        if (!e.name && o.fromAddress?.name) e.name = o.fromAddress.name;
+        if (!e.phone && o.fromAddress?.phone) e.phone = o.fromAddress.phone;
+        e.orders.push(`#${o.orderNumber} (${o.status})`);
+      });
+
+      const list = Object.values(map).sort((a, b) => b.paidAmt - a.paidAmt || b.total - a.total);
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">No customers yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((c) => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${c.name || c.email}</p>
+              <p class="text-[11px] text-indigo-600 truncate">${c.email}${c.phone ? ' • ' + c.phone : ''}</p>
+            </div>
+            <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${c.points} pts</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] bg-slate-50 rounded-xl p-2">
+            <div><span class="text-slate-400 block">Total</span><strong>${c.total}</strong></div>
+            <div><span class="text-emerald-600 block">Paid</span><strong>${c.paid}</strong></div>
+            <div><span class="text-amber-600 block">Drafts</span><strong>${c.drafts}</strong></div>
+            <div><span class="text-indigo-600 block">Paid ₹</span><strong>₹${c.paidAmt}</strong></div>
+          </div>
+          ${c.orders.length ? `<p class="text-[10px] text-slate-500 truncate">Orders: ${c.orders.join(', ')}</p>` : ''}
+        </div>`).join('');
     }
 
     // ==================== ADMIN: MANAGE FRAMES & SIZES ====================
     function switchAdminFramesSubTab(sub) {
-      document.getElementById('admin-subview-types').classList.toggle('hidden', sub !== 'types');
-      document.getElementById('admin-subview-sizes').classList.toggle('hidden', sub !== 'sizes');
-      document.getElementById('subtab-frames-types').className = sub === 'types'
+      const isTypes = sub === 'types';
+      document.getElementById('admin-subview-types').classList.toggle('hidden', !isTypes);
+      document.getElementById('admin-subview-sizes').classList.toggle('hidden', isTypes);
+      document.getElementById('subtab-frames-types').className = isTypes
         ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm'
         : 'py-2 rounded-xl text-xs font-bold text-slate-600';
-      document.getElementById('subtab-frames-sizes').className = sub === 'sizes'
+      document.getElementById('subtab-frames-sizes').className = !isTypes
         ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm'
         : 'py-2 rounded-xl text-xs font-bold text-slate-600';
     }
@@ -3245,55 +3076,29 @@
       renderAdminFrames();
     }
 
-    function renderAdminFrames() {
-      const cats = ['All', 'Classic', 'Festive', 'Romantic', 'Polaroid', 'Custom'];
-      document.getElementById('admin-frame-categories').innerHTML = cats.map((c) => `
-        <button onclick="setAdminFrameCategory('${c}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold ${state.adminFrameCategory === c ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>
-      `).join('');
-
-      const list = state.adminFrameCategory === 'All'
-        ? state.frames
-        : state.frames.filter((f) => (f.category || 'Custom') === state.adminFrameCategory);
-
-      document.getElementById('admin-frames-list').innerHTML = list.map((f) => `
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-xl shrink-0 border-2 flex items-center justify-center overflow-hidden" style="background:${f.borderColor}; border-color:${f.accentColor};">
-              ${f.imageData ? `<img src="${f.imageData}" class="w-full h-full object-contain bg-white" />` : ''}
-            </div>
-            <div class="min-w-0">
-              <p class="text-xs font-extrabold text-slate-800 truncate">${f.name}</p>
-              <p class="text-[10px] font-semibold text-slate-400">${f.category || 'Custom'}</p>
-            </div>
-          </div>
-          <div class="flex gap-1.5 shrink-0">
-            <button onclick="editAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Edit</button>
-            <button onclick="deleteAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Del</button>
-          </div>
-        </div>
-      `).join('');
+    function resetAdminFrameForm() {
+      document.getElementById('admin-frame-edit-id').value = '';
+      document.getElementById('admin-frame-name').value = '';
+      document.getElementById('admin-frame-category').value = 'Classic';
+      document.getElementById('admin-frame-border').value = '#b45309';
+      document.getElementById('admin-frame-accent').value = '#fde68a';
+      document.getElementById('admin-frame-file').value = '';
+      document.getElementById('admin-frame-url').value = '';
+      document.getElementById('frame-form-title').textContent = 'Add / Edit Frame Type';
+      document.getElementById('btn-cancel-frame-edit').classList.add('hidden');
     }
 
     function editAdminFrame(id) {
       const f = state.frames.find((x) => x.id === id);
       if (!f) return;
       document.getElementById('admin-frame-edit-id').value = f.id;
-      document.getElementById('admin-frame-name').value = f.name;
+      document.getElementById('admin-frame-name').value = f.name || '';
       document.getElementById('admin-frame-category').value = f.category || 'Custom';
-      document.getElementById('admin-frame-border').value = f.borderColor || '#1e293b';
+      document.getElementById('admin-frame-border').value = f.borderColor || '#b45309';
       document.getElementById('admin-frame-accent').value = f.accentColor || '#fde68a';
-      document.getElementById('admin-frame-url').value = (f.imageData && f.imageData.startsWith('http')) ? f.imageData : '';
+      document.getElementById('admin-frame-url').value = (f.imageData && !f.imageData.startsWith('data:')) ? f.imageData : '';
       document.getElementById('frame-form-title').textContent = `Editing: ${f.name}`;
       document.getElementById('btn-cancel-frame-edit').classList.remove('hidden');
-    }
-
-    function resetAdminFrameForm() {
-      document.getElementById('admin-frame-edit-id').value = '';
-      document.getElementById('admin-frame-name').value = '';
-      document.getElementById('admin-frame-file').value = '';
-      document.getElementById('admin-frame-url').value = '';
-      document.getElementById('frame-form-title').textContent = 'Add / Edit Frame Type';
-      document.getElementById('btn-cancel-frame-edit').classList.add('hidden');
     }
 
     function saveAdminFrame() {
@@ -3302,8 +3107,8 @@
       const category = document.getElementById('admin-frame-category').value;
       const borderColor = document.getElementById('admin-frame-border').value;
       const accentColor = document.getElementById('admin-frame-accent').value;
+      const urlInput = document.getElementById('admin-frame-url').value.trim();
       const fileInput = document.getElementById('admin-frame-file');
-      const urlVal = document.getElementById('admin-frame-url').value.trim();
 
       if (!name) {
         showToast('Please enter a frame name.', 'error');
@@ -3312,44 +3117,38 @@
 
       const commit = async (imageData) => {
         const existing = editId ? state.frames.find((x) => x.id === editId) : null;
+        const frameObj = {
+          id: existing ? existing.id : ('fr_' + Date.now()),
+          name,
+          category,
+          borderColor,
+          accentColor,
+          style: existing ? (existing.style || 'custom') : 'custom',
+          imageData: imageData !== undefined ? imageData : (existing ? existing.imageData : '')
+        };
         if (existing) {
-          existing.name = name;
-          existing.category = category;
-          existing.borderColor = borderColor;
-          existing.accentColor = accentColor;
-          if (imageData !== undefined) existing.imageData = imageData;
+          const idx = state.frames.findIndex((x) => x.id === editId);
+          state.frames[idx] = frameObj;
         } else {
-          state.frames.unshift({
-            id: 'fr_' + Date.now(),
-            name, category, borderColor, accentColor,
-            style: category === 'Polaroid' ? 'polaroid' : 'ornate',
-            imageData: imageData || ''
-          });
+          state.frames.push(frameObj);
         }
+        delete state.frameImageCache[frameObj.id];
         saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-        markLocalAdminChanges();
         resetAdminFrameForm();
         renderAdminFrames();
         renderFrameGallery();
-        if (state.settings.gasWebAppUrl) {
-          showToast('Saving frame to cloud...', 'info');
-          const res = await syncFramesToGas();
-          if (res && res.ok) {
-            showToast('Frame saved & live on all mobiles! ☁️', 'success');
-          } else {
-            showToast('Frame saved locally (Cloud sync failed).', 'warning');
-          }
-        } else {
-          showToast('Frame saved!', 'success');
-        }
+        renderPreviewCanvas();
+        markLocalAdminChanges();
+        const synced = await syncFramesToGas(state.frames);
+        showToast(synced ? 'Frame saved & synced to cloud ✓' : 'Frame saved locally.', 'success');
       };
 
-      if (fileInput.files && fileInput.files[0]) {
+      if (fileInput && fileInput.files && fileInput.files[0]) {
         const reader = new FileReader();
         reader.onload = (ev) => commit(ev.target.result);
         reader.readAsDataURL(fileInput.files[0]);
-      } else if (urlVal) {
-        commit(urlVal);
+      } else if (urlInput) {
+        commit(urlInput);
       } else {
         commit(undefined);
       }
@@ -3357,57 +3156,68 @@
 
     async function deleteAdminFrame(id) {
       if (state.frames.length <= 1) {
-        showToast('At least one frame must remain.', 'warning');
+        showToast('At least one frame is required.', 'warning');
         return;
       }
       state.frames = state.frames.filter((f) => f.id !== id);
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-      markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncFramesToGas();
-        showToast(res && res.ok ? 'Frame deleted & synced to all mobiles! ☁️' : 'Frame deleted locally.', res && res.ok ? 'info' : 'warning');
-      } else {
-        showToast('Frame deleted.', 'info');
-      }
+      markLocalAdminChanges();
+      await syncFramesToGas(state.frames);
+      showToast('Frame deleted.', 'info');
     }
 
     async function resetDefaultFrames() {
       state.frames = JSON.parse(JSON.stringify(DEFAULT_FRAMES));
-      state.selectedFrameId = state.frames[0].id;
       saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-      markLocalAdminChanges();
       renderAdminFrames();
       renderFrameGallery();
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncFramesToGas();
-        showToast(res && res.ok ? 'Restored 12 default frames & synced to all mobiles! ☁️' : 'Restored locally.', res && res.ok ? 'success' : 'warning');
-      } else {
-        showToast('Restored 12 default frames!', 'success');
-      }
+      markLocalAdminChanges();
+      await syncFramesToGas(state.frames);
+      showToast('12 default frames restored.', 'success');
     }
 
-    // Sizes CRUD
-    function renderAdminSizes() {
-      document.getElementById('admin-sizes-list').innerHTML = state.sizes.map((s) => `
-        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            ${s.sampleImage
-              ? `<img src="${s.sampleImage}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" />`
-              : `<div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold text-xs flex items-center justify-center shrink-0">${s.width}×${s.height}</div>`
-            }
+    function renderAdminFrames() {
+      const catWrap = document.getElementById('admin-frame-categories');
+      const list = document.getElementById('admin-frames-list');
+      if (!catWrap || !list) return;
+
+      const cats = ['All', ...Array.from(new Set(state.frames.map((f) => f.category || 'Custom')))];
+      catWrap.innerHTML = cats.map((c) => {
+        const active = state.adminFrameCategory === c;
+        return `<button onclick="setAdminFrameCategory('${c.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold ${active ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600'}">${c}</button>`;
+      }).join('');
+
+      const filtered = state.adminFrameCategory === 'All'
+        ? state.frames
+        : state.frames.filter((f) => (f.category || 'Custom') === state.adminFrameCategory);
+
+      list.innerHTML = filtered.map((f) => `
+        <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl shrink-0" style="background:${f.borderColor || '#1e293b'}; border: 3px solid ${f.accentColor || '#e2e8f0'}"></div>
             <div class="min-w-0">
-              <p class="text-xs font-extrabold text-slate-800 truncate">${s.name}</p>
-              <p class="text-[11px] text-slate-500">${s.width}×${s.height} in • <strong class="text-emerald-700">₹${s.price}</strong></p>
+              <p class="text-xs font-extrabold text-slate-900 truncate">${f.name}</p>
+              <p class="text-[10px] text-slate-400">${f.category || 'Custom'}</p>
             </div>
           </div>
           <div class="flex gap-1.5 shrink-0">
-            <button onclick="editAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold">Edit</button>
-            <button onclick="deleteAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Del</button>
+            <button onclick="editAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteAdminFrame('${f.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Delete</button>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
+    }
+
+    function resetAdminSizeForm() {
+      document.getElementById('admin-size-edit-id').value = '';
+      document.getElementById('admin-size-name').value = '';
+      document.getElementById('admin-size-price').value = '';
+      document.getElementById('admin-size-width').value = '';
+      document.getElementById('admin-size-height').value = '';
+      document.getElementById('admin-size-sample').value = '';
+      document.getElementById('size-form-title').textContent = 'Add / Edit Frame Size';
+      document.getElementById('btn-cancel-size-edit').classList.add('hidden');
     }
 
     function editAdminSize(id) {
@@ -3415,65 +3225,53 @@
       if (!s) return;
       document.getElementById('admin-size-edit-id').value = s.id;
       document.getElementById('admin-size-name').value = s.name;
+      document.getElementById('admin-size-price').value = s.price;
       document.getElementById('admin-size-width').value = s.width;
       document.getElementById('admin-size-height').value = s.height;
-      document.getElementById('admin-size-price').value = s.price;
       document.getElementById('size-form-title').textContent = `Editing: ${s.name}`;
       document.getElementById('btn-cancel-size-edit').classList.remove('hidden');
-    }
-
-    function resetAdminSizeForm() {
-      document.getElementById('admin-size-edit-id').value = '';
-      document.getElementById('admin-size-name').value = '';
-      document.getElementById('admin-size-width').value = '';
-      document.getElementById('admin-size-height').value = '';
-      document.getElementById('admin-size-price').value = '';
-      document.getElementById('admin-size-sample').value = '';
-      document.getElementById('size-form-title').textContent = 'Add / Edit Frame Size';
-      document.getElementById('btn-cancel-size-edit').classList.add('hidden');
     }
 
     function saveAdminSize() {
       const editId = document.getElementById('admin-size-edit-id').value;
       const name = document.getElementById('admin-size-name').value.trim();
-      const width = Number(document.getElementById('admin-size-width').value);
-      const height = Number(document.getElementById('admin-size-height').value);
-      const price = Number(document.getElementById('admin-size-price').value);
+      const price = Number(document.getElementById('admin-size-price').value || 0);
+      const width = Number(document.getElementById('admin-size-width').value || 0);
+      const height = Number(document.getElementById('admin-size-height').value || 0);
       const fileInput = document.getElementById('admin-size-sample');
 
-      if (!name || !width || !height || isNaN(price) || price < 0) {
-        showToast('Please enter valid size name, width, height, and price.', 'error');
+      if (!name || width <= 0 || height <= 0) {
+        showToast('Please enter Size Name, Width, and Height.', 'error');
         return;
       }
 
       const commit = async (sampleImage) => {
         const existing = editId ? state.sizes.find((x) => x.id === editId) : null;
+        const obj = {
+          id: existing ? existing.id : ('sz_' + Date.now()),
+          name,
+          width,
+          height,
+          price,
+          sampleImage: sampleImage !== undefined ? sampleImage : (existing ? existing.sampleImage : '')
+        };
         if (existing) {
-          existing.name = name; existing.width = width; existing.height = height; existing.price = price;
-          if (sampleImage !== undefined) existing.sampleImage = sampleImage;
+          const idx = state.sizes.findIndex((x) => x.id === editId);
+          state.sizes[idx] = obj;
         } else {
-          state.sizes.push({ id: 'sz_' + Date.now(), name, width, height, price, sampleImage: sampleImage || '' });
+          state.sizes.push(obj);
         }
         saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-        markLocalAdminChanges();
         resetAdminSizeForm();
         renderAdminSizes();
         renderSizeGallery();
         updatePriceBreakdown();
-        if (state.settings.gasWebAppUrl) {
-          showToast('Saving size to cloud...', 'info');
-          const res = await syncSizesToGas();
-          if (res && res.ok) {
-            showToast('Frame size saved & live on all mobiles! ☁️', 'success');
-          } else {
-            showToast('Size saved locally (Cloud sync failed).', 'warning');
-          }
-        } else {
-          showToast('Frame size saved!', 'success');
-        }
+        markLocalAdminChanges();
+        const synced = await syncSizesToGas(state.sizes);
+        showToast(synced ? 'Frame size saved & synced to cloud ✓' : 'Frame size saved locally.', 'success');
       };
 
-      if (fileInput.files && fileInput.files[0]) {
+      if (fileInput && fileInput.files && fileInput.files[0]) {
         const reader = new FileReader();
         reader.onload = (ev) => commit(ev.target.result);
         reader.readAsDataURL(fileInput.files[0]);
@@ -3484,57 +3282,48 @@
 
     async function deleteAdminSize(id) {
       if (state.sizes.length <= 1) {
-        showToast('At least one frame size must remain.', 'warning');
+        showToast('At least one size is required.', 'warning');
         return;
       }
       state.sizes = state.sizes.filter((s) => s.id !== id);
       saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-      markLocalAdminChanges();
       renderAdminSizes();
       renderSizeGallery();
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncSizesToGas();
-        showToast(res && res.ok ? 'Size deleted & synced to all mobiles! ☁️' : 'Size deleted locally.', res && res.ok ? 'info' : 'warning');
-      } else {
-        showToast('Size deleted.', 'info');
-      }
-    }
-
-    // ==================== ADMIN: SETTINGS & PASSWORD ====================
-    async function quickToggleVoiceNote() {
-      const enabled = document.getElementById('set-enable-voice-note').checked;
-      state.settings.enableVoiceNote = enabled;
-      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-      applyBrandingAndSettings();
-      renderPreviewCanvas();
+      updatePriceBreakdown();
       markLocalAdminChanges();
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncSettingsToGas();
-        if (res && res.ok) {
-          showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'} & synced to Google Sheet!`, 'success');
-        } else {
-          showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'} locally (Sheet sync failed).`, 'warning');
-        }
-      } else {
-        showToast(`Voice Note ${enabled ? 'Enabled' : 'Disabled'}!`, 'success');
-      }
+      await syncSizesToGas(state.sizes);
+      showToast('Size deleted.', 'info');
     }
 
+    function renderAdminSizes() {
+      const list = document.getElementById('admin-sizes-list');
+      if (!list) return;
+      list.innerHTML = state.sizes.map((s) => `
+        <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">${s.name} <span class="text-emerald-700">• ₹${s.price}</span></p>
+            <p class="text-[10px] text-slate-400">${s.width} × ${s.height} inches</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="editAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Edit</button>
+            <button onclick="deleteAdminSize('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">Delete</button>
+          </div>
+        </div>`).join('');
+    }
+
+    // ==================== ADMIN SETTINGS HANDLERS ====================
     function handleBrandLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = async (ev) => {
-        state.settings.brandLogo = ev.target.result;
+        const { dataUrl } = await optimizeImageDataUrl(ev.target.result, 320, 0.85);
+        state.settings.brandLogo = dataUrl;
         saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
         applyBrandingAndSettings();
         markLocalAdminChanges();
-        if (state.settings.gasWebAppUrl) {
-          const res = await syncSettingsToGas();
-          showToast(res && res.ok ? 'Brand logo saved & synced to Google Sheet!' : 'Brand logo saved locally (Sheet sync failed).', res && res.ok ? 'success' : 'warning');
-        } else {
-          showToast('Brand logo updated!', 'success');
-        }
+        const synced = await syncSettingsToGas(state.settings);
+        showToast(synced ? 'Brand logo saved & synced ✓' : 'Brand logo saved locally.', 'success');
       };
       reader.readAsDataURL(file);
     }
@@ -3544,10 +3333,17 @@
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
       applyBrandingAndSettings();
       markLocalAdminChanges();
-      if (state.settings.gasWebAppUrl) {
-        await syncSettingsToGas();
-      }
+      await syncSettingsToGas(state.settings);
       showToast('Brand logo removed.', 'info');
+    }
+
+    async function quickToggleVoiceNote() {
+      state.settings.enableVoiceNote = !!document.getElementById('set-enable-voice-note').checked;
+      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+      applyBrandingAndSettings();
+      markLocalAdminChanges();
+      const synced = await syncSettingsToGas(state.settings);
+      showToast(synced ? 'Voice Note setting synced ✓' : 'Voice Note setting saved.', 'success');
     }
 
     function handleTermsFileUpload(e) {
@@ -3555,154 +3351,282 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
-        document.getElementById('set-terms-text').value = ev.target.result;
-        showToast('Terms loaded from file. Tap Save All Store Settings.', 'info');
+        document.getElementById('set-terms-text').value = ev.target.result || '';
+        showToast('Terms loaded — tap Save All Store Settings.', 'info');
       };
       reader.readAsText(file);
     }
 
     async function saveAdminSettings() {
-      const wa = document.getElementById('set-whatsapp').value.replace(/\D/g, '');
-      if (wa.length !== 10) {
-        showToast('WhatsApp number must be exactly 10 digits.', 'error');
-        return;
-      }
-
       const btn = document.getElementById('btn-save-settings');
-      if (btn) { btn.disabled = true; btn.textContent = 'Saving Settings...'; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        readSettingsFromFormIntoState();
+        applyBrandingAndSettings();
+        renderPreviewCanvas();
+        updatePriceBreakdown();
+        markLocalAdminChanges();
 
-      readSettingsFromFormIntoState();
-      applyBrandingAndSettings();
-      renderPreviewCanvas();
-      updatePriceBreakdown();
-      markLocalAdminChanges();
-
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncSettingsToGas();
-        if (btn) { btn.disabled = false; btn.textContent = 'Save All Store Settings'; }
-        if (res && res.ok) {
-          showToast('Settings saved & updated in Google Sheet! ✓', 'success');
+        if (state.settings.gasWebAppUrl) {
+          const synced = await syncSettingsToGas(state.settings);
+          showToast(synced ? 'All settings saved & synced to Google Sheet ✓' : 'Saved locally (Google Sheet sync failed — check URL).', synced ? 'success' : 'warning');
         } else {
-          showToast(`Saved locally, but Google Sheet sync failed: ${res?.error || 'Check Web App URL & redeploy Code.js'}`, 'error');
+          showToast('Store settings saved locally!', 'success');
         }
-      } else {
+      } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'Save All Store Settings'; }
-        showToast('Settings saved! Tap "Download Updated index.html" to publish to all customers.', 'success');
       }
     }
 
     async function changeAdminPassword() {
-      const oldPass = document.getElementById('admin-old-pass').value;
-      const newPass = document.getElementById('admin-new-pass').value.trim();
-      if (oldPass !== state.settings.adminPassword) {
+      const oldP = document.getElementById('admin-old-pass').value;
+      const newP = document.getElementById('admin-new-pass').value;
+      if (oldP !== (state.settings.adminPassword || 'admin123')) {
         showToast('Current password is incorrect.', 'error');
         return;
       }
-      if (newPass.length < 4) {
+      if (!newP || newP.length < 4) {
         showToast('New password must be at least 4 characters.', 'error');
         return;
       }
-      state.settings.adminPassword = newPass;
+      state.settings.adminPassword = newP;
       saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-      markLocalAdminChanges();
       document.getElementById('admin-old-pass').value = '';
       document.getElementById('admin-new-pass').value = '';
-      if (state.settings.gasWebAppUrl) {
-        const res = await syncSettingsToGas();
-        showToast(res && res.ok ? 'Admin password updated & synced to Google Sheet!' : 'Password updated locally (Sheet sync failed).', res && res.ok ? 'success' : 'warning');
-      } else {
-        showToast('Admin password updated!', 'success');
-      }
+      markLocalAdminChanges();
+      const synced = await syncSettingsToGas(state.settings);
+      showToast(synced ? 'Admin password updated & synced ✓' : 'Admin password updated!', 'success');
     }
 
-    // ==================== GOOGLE APPS SCRIPT CLOUD SYNC ====================
-    async function gasGet(paramsObj) {
-      const base = (state.settings.gasWebAppUrl || '').trim();
-      if (!base) return null;
+    async function sendTestEmailJS() {
+      readSettingsFromFormIntoState();
+      const testEmail = document.getElementById('test-otp-email').value.trim();
+      if (!testEmail || !testEmail.includes('@')) {
+        showToast('Enter a valid email address for the test OTP.', 'error');
+        return;
+      }
+      const { emailjsPublicKey, emailjsServiceId, emailjsTemplateId } = state.settings;
+      if (!emailjsPublicKey || !emailjsServiceId || !emailjsTemplateId) {
+        showToast('Please paste all 3 EmailJS keys first.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-test-emailjs');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
       try {
-        const qs = new URLSearchParams({ ...paramsObj, _t: Date.now() }).toString();
-        const sep = base.includes('?') ? '&' : '?';
-        const resp = await fetch(`${base}${sep}${qs}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
-        return await resp.json();
+        window.emailjs.init({ publicKey: emailjsPublicKey });
+        const testOtp = String(Math.floor(100000 + Math.random() * 900000));
+        await window.emailjs.send(emailjsServiceId, emailjsTemplateId, {
+          to_email: testEmail,
+          email: testEmail,
+          otp_code: testOtp,
+          passcode: testOtp,
+          brand_name: state.settings.brandName || 'FrameCraft Studio',
+          message: `Test OTP: ${testOtp}`
+        });
+        showToast(`Test OTP (${testOtp}) sent to ${testEmail}!`, 'success');
       } catch (err) {
-        return { ok: false, error: err.message || 'Network error' };
+        showToast(`EmailJS failed: ${err?.text || err?.message || 'Check keys & template'}`, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Test OTP'; }
       }
     }
 
+    // ==================== GOOGLE APPS SCRIPT (Code.js) CLOUD SYNC ====================
     async function gasPost(payload) {
-      const base = (state.settings.gasWebAppUrl || '').trim();
-      if (!base) return null;
+      const url = (state.settings.gasWebAppUrl || '').trim();
+      if (!url || !url.startsWith('http')) return null;
       try {
-        const resp = await fetch(base, {
+        const res = await fetch(url, {
           method: 'POST',
-          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        return await resp.json();
-      } catch (err) {
-        return { ok: false, error: err.message || 'Network/CORS error' };
+        const text = await res.text();
+        return JSON.parse(text);
+      } catch {
+        return null;
       }
     }
 
-    function blobToDataUrl(blob) {
+    async function syncSettingsToGas(settings) {
+      const res = await gasPost({ action: 'saveSettings', settings });
+      return !!(res && res.ok);
+    }
+
+    async function syncFramesToGas(frames) {
+      const res = await gasPost({ action: 'saveFrames', frames });
+      return !!(res && res.ok);
+    }
+
+    async function syncSizesToGas(sizes) {
+      const res = await gasPost({ action: 'saveSizes', sizes });
+      return !!(res && res.ok);
+    }
+
+    async function syncCustomerToGas(customer) {
+      const res = await gasPost({ action: 'saveCustomer', customer });
+      return !!(res && res.ok);
+    }
+
+    function blobToBase64(blob) {
       return new Promise((resolve) => {
         if (!blob) return resolve('');
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result || '');
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(blob);
+        const r = new FileReader();
+        r.onloadend = () => resolve(r.result || '');
+        r.onerror = () => resolve('');
+        r.readAsDataURL(blob);
       });
     }
 
-    async function syncOrderToGas(order, videoBlob = null) {
-      if (!state.settings.gasWebAppUrl) return null;
-      const videoBase64 = videoBlob ? await blobToDataUrl(videoBlob) : '';
-      return await gasPost({ action: 'saveOrder', order, videoBase64 });
+    async function syncOrderToGas(order, videoBlob) {
+      if (!state.settings.gasWebAppUrl) return false;
+      const videoBase64 = videoBlob ? await blobToBase64(videoBlob) : '';
+      const res = await gasPost({ action: 'saveOrder', order, videoBase64 });
+      return !!(res && res.ok);
     }
-    async function syncCustomerToGas(customer) {
-      if (!state.settings.gasWebAppUrl || !customer) return null;
-      return await gasPost({ action: 'saveCustomer', customer });
-    }
-    async function syncSettingsToGas() {
-      if (!state.settings.gasWebAppUrl) return null;
-      const res = await gasPost({ action: 'saveSettings', settings: state.settings });
-      if (res && res.ok && res.settings) {
-        state.settings = { ...state.settings, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
-        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+
+    async function testGasConnection() {
+      readSettingsFromFormIntoState();
+      const url = (state.settings.gasWebAppUrl || '').trim();
+      if (!url || !url.startsWith('http')) {
+        showToast('Please paste your Google Apps Script Web App URL first.', 'error');
+        return;
       }
-      return res;
-    }
-    async function syncFramesToGas() {
-      if (!state.settings.gasWebAppUrl) return null;
-      const res = await gasPost({ action: 'saveFrames', frames: state.frames });
-      if (res && res.ok && Array.isArray(res.frames) && res.frames.length) {
-        state.frames = res.frames;
-        saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+      const btn = document.getElementById('btn-test-gas');
+      if (btn) { btn.disabled = true; btn.textContent = 'Testing...'; }
+      try {
+        const res = await fetch(`${url}?action=ping`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok) {
+          applyBrandingAndSettings();
+          showToast('Connected to Google Sheet DB ✓', 'success');
+        } else {
+          showToast(data?.error || 'Connection failed.', 'error');
+        }
+      } catch {
+        showToast('Could not reach Web App URL. Ensure Access = Anyone.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Test Connection'; }
       }
-      return res;
     }
-    async function syncSizesToGas() {
-      if (!state.settings.gasWebAppUrl) return null;
-      const res = await gasPost({ action: 'saveSizes', sizes: state.sizes });
-      if (res && res.ok && Array.isArray(res.sizes) && res.sizes.length) {
-        state.sizes = res.sizes;
-        saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+
+    async function pushAllToGoogleSheet() {
+      readSettingsFromFormIntoState();
+      if (!state.settings.gasWebAppUrl) {
+        showToast('Paste your Google Apps Script Web App URL first.', 'error');
+        return;
       }
-      return res;
+      const btn = document.getElementById('btn-sync-gas');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        const res = await gasPost({
+          action: 'fullSync',
+          settings: state.settings,
+          frames: state.frames,
+          sizes: state.sizes,
+          customers: state.customers,
+          orders: state.orders
+        });
+        if (res && res.ok) {
+          showToast('All settings, frames, sizes & orders synced to Google Sheet ✓', 'success');
+        } else {
+          showToast(res?.error || 'Full sync failed.', 'error');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync All Now ☁️'; }
+      }
+    }
+
+    async function manualRefreshFromCloud() {
+      if (!state.settings.gasWebAppUrl) {
+        showToast('Connect Google Sheet URL in Settings first.', 'warning');
+        return;
+      }
+      const btn = document.getElementById('btn-refresh-orders');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        await syncFromGoogleSheet({ silent: false });
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh'; }
+      }
+    }
+
+    async function syncFromGoogleSheet({ silent = true } = {}) {
+      const url = (state.settings.gasWebAppUrl || '').trim();
+      if (!url || !url.startsWith('http')) return false;
+      try {
+        const res = await fetch(`${url}?action=getBootstrap&t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data || !data.ok) return false;
+
+        if (data.settings && typeof data.settings === 'object') {
+          state.settings = { ...DEFAULT_SETTINGS, ...state.settings, ...data.settings, gasWebAppUrl: url };
+          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
+        }
+        if (Array.isArray(data.frames) && data.frames.length) {
+          state.frames = data.frames;
+          saveJSON(STORAGE_KEYS.FRAMES, state.frames);
+        }
+        if (Array.isArray(data.sizes) && data.sizes.length) {
+          state.sizes = data.sizes;
+          saveJSON(STORAGE_KEYS.SIZES, state.sizes);
+        }
+        if (data.customers && typeof data.customers === 'object') {
+          state.customers = { ...state.customers, ...data.customers };
+          saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
+        }
+        if (Array.isArray(data.orders)) {
+          const prevCount = state.orders.length;
+          const localMap = {};
+          state.orders.forEach((o) => { localMap[o.id] = o; });
+          data.orders.forEach((remote) => {
+            const local = localMap[remote.id];
+            if (local && local.audioData && String(local.audioData).startsWith('data:') && !String(remote.audioData || '').startsWith('data:')) {
+              remote.audioData = local.audioData;
+            }
+            localMap[remote.id] = remote;
+          });
+          state.orders = Object.values(localMap).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          saveJSON(STORAGE_KEYS.ORDERS, state.orders);
+          if (state.currentRole === 'admin' && state.orders.length > prevCount && prevCount > 0) {
+            showToast(`🔔 ${state.orders.length - prevCount} new customer order(s) received!`, 'success');
+          }
+        }
+
+        const syncedEl = document.getElementById('admin-last-synced-text');
+        if (syncedEl) {
+          syncedEl.textContent = `Last synced: ${new Date().toLocaleTimeString()} • Auto-refresh ON`;
+        }
+
+        applyBrandingAndSettings();
+        renderFrameGallery();
+        renderSizeGallery();
+        updatePriceBreakdown();
+        if (state.currentRole === 'admin') {
+          renderAdminOrders();
+          renderAdminFrames();
+          renderAdminSizes();
+        } else if (state.currentRole === 'customer') {
+          renderCustomerOrders();
+          renderReferralTab();
+        }
+        if (!silent) showToast('Synced latest store data ✓', 'success');
+        return true;
+      } catch {
+        if (!silent) showToast('Sync failed. Check internet or Web App URL.', 'warning');
+        return false;
+      }
     }
 
     let adminAutoSyncTimer = null;
     let customerAutoSyncTimer = null;
-    let isCloudSyncing = false;
 
     function startAdminAutoSync() {
       stopAdminAutoSync();
       if (!state.settings.gasWebAppUrl) return;
       adminAutoSyncTimer = setInterval(() => {
-        const editingSettings = !document.getElementById('admin-view-settings').classList.contains('hidden');
-        if (state.currentRole === 'admin' && !document.hidden && !editingSettings) {
-          syncFromGoogleSheet({ silent: true, notifyNewOrders: true });
+        if (state.currentRole === 'admin' && !document.hidden) {
+          syncFromGoogleSheet({ silent: true });
         }
       }, 15000);
     }
@@ -3715,219 +3639,29 @@
     }
 
     function startCustomerAutoSync() {
-      if (customerAutoSyncTimer) clearInterval(customerAutoSyncTimer);
+      stopCustomerAutoSync();
       if (!state.settings.gasWebAppUrl) return;
       customerAutoSyncTimer = setInterval(() => {
         if (state.currentRole !== 'admin' && !document.hidden) {
-          syncFromGoogleSheet({ silent: true, notifyNewOrders: false });
+          syncFromGoogleSheet({ silent: true });
         }
       }, 30000);
     }
 
-    async function manualRefreshFromCloud() {
-      if (!state.settings.gasWebAppUrl) {
-        switchAdminTab('settings');
-        showToast('Paste your Google Sheet Web App URL to enable live sync.', 'info');
-        return;
-      }
-      const btn = document.getElementById('btn-refresh-orders');
-      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
-      const ok = await syncFromGoogleSheet({ silent: false, notifyNewOrders: false });
-      if (btn) { btn.disabled = false; btn.textContent = '🔄 Refresh'; }
-      if (ok) showToast('Synced latest orders & settings from Google Sheet! ✓', 'success');
-    }
-
-    async function sendTestEmailJS() {
-      const publicKey = document.getElementById('set-emailjs-public-key').value.trim();
-      const serviceId = document.getElementById('set-emailjs-service-id').value.trim();
-      const templateId = document.getElementById('set-emailjs-template-id').value.trim();
-      const testEmail = document.getElementById('test-otp-email').value.trim();
-
-      if (!publicKey || !serviceId || !templateId) {
-        showToast('Please enter Public Key, Service ID, and Template ID first.', 'error');
-        return;
-      }
-      if (!testEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail)) {
-        showToast('Enter a valid email address to receive the test OTP.', 'error');
-        return;
-      }
-      if (!window.emailjs) {
-        showToast('EmailJS library failed to load. Check your internet connection.', 'error');
-        return;
-      }
-
-      const btn = document.getElementById('btn-test-emailjs');
-      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
-
-      try {
-        emailjs.init({ publicKey });
-        const testOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const brand = document.getElementById('set-brand-name').value.trim() || state.settings.brandName || 'FrameCraft Studio';
-        await emailjs.send(serviceId, templateId, {
-          to_email: testEmail,
-          email: testEmail,
-          user_email: testEmail,
-          otp_code: testOtp,
-          passcode: testOtp,
-          otp: testOtp,
-          message: `Your test 6-digit OTP for ${brand} is: ${testOtp}`,
-          brand_name: brand
-        });
-        showToast(`Test OTP (${testOtp}) sent to ${testEmail}! Check your inbox.`, 'success');
-      } catch (err) {
-        showToast(`EmailJS test failed: ${err?.text || err?.message || 'Check your keys & template.'}`, 'error');
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Send Test OTP'; }
+    function stopCustomerAutoSync() {
+      if (customerAutoSyncTimer) {
+        clearInterval(customerAutoSyncTimer);
+        customerAutoSyncTimer = null;
       }
     }
 
-    async function syncFromGoogleSheet({ silent = true, notifyNewOrders = false } = {}) {
-      if (!state.settings.gasWebAppUrl || isCloudSyncing) return false;
-      isCloudSyncing = true;
-      try {
-        const res = await gasGet({ action: 'getBootstrap' });
-        if (!res || !res.ok) {
-          if (!silent) showToast(`Cloud sync failed: ${res?.error || 'Check Web App URL'}`, 'error');
-          return false;
-        }
-
-        const prevOrderIds = new Set(state.orders.map((o) => o.id));
-
-        if (res.settings) {
-          state.settings = { ...DEFAULT_SETTINGS, ...res.settings, gasWebAppUrl: state.settings.gasWebAppUrl };
-          saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-        }
-        if (Array.isArray(res.frames) && res.frames.length) {
-          state.frames = res.frames;
-          if (!state.frames.some((f) => f.id === state.selectedFrameId)) {
-            state.selectedFrameId = state.frames[0].id;
-          }
-          saveJSON(STORAGE_KEYS.FRAMES, state.frames);
-        }
-        if (Array.isArray(res.sizes) && res.sizes.length) {
-          state.sizes = res.sizes;
-          if (!state.sizes.some((s) => s.id === state.selectedSizeId)) {
-            state.selectedSizeId = state.sizes[0].id;
-          }
-          saveJSON(STORAGE_KEYS.SIZES, state.sizes);
-        }
-        if (res.customers && typeof res.customers === 'object') {
-          state.customers = { ...state.customers, ...res.customers };
-          saveJSON(STORAGE_KEYS.CUSTOMERS, state.customers);
-        }
-        if (Array.isArray(res.orders)) {
-          const prevById = new Map(state.orders.map((o) => [o.id, o]));
-          const newOrders = res.orders.filter((o) => !prevOrderIds.has(o.id));
-          state.orders = res.orders.map((remoteOrd) => {
-            const localOrd = prevById.get(remoteOrd.id);
-            if (localOrd) {
-              return {
-                ...remoteOrd,
-                photoData: (localOrd.photoData && localOrd.photoData.startsWith('data:')) ? localOrd.photoData : remoteOrd.photoData,
-                finalImageData: (localOrd.finalImageData && localOrd.finalImageData.startsWith('data:')) ? localOrd.finalImageData : remoteOrd.finalImageData,
-                audioData: (localOrd.audioData && localOrd.audioData.startsWith('data:')) ? localOrd.audioData : remoteOrd.audioData
-              };
-            }
-            return remoteOrd;
-          });
-          saveJSON(STORAGE_KEYS.ORDERS, state.orders);
-          if (notifyNewOrders && newOrders.length > 0 && state.currentRole === 'admin') {
-            showToast(`🔔 ${newOrders.length} new customer order(s) received!`, 'success');
-          }
-        }
-
-        const syncedEl = document.getElementById('admin-last-synced-text');
-        if (syncedEl) {
-          syncedEl.textContent = `Last synced: ${new Date().toLocaleTimeString()} • Auto-refresh ON`;
-        }
-
-        refreshSavedEmailBanner();
-        applyBrandingAndSettings();
-        renderFrameGallery();
-        renderSizeGallery();
-        renderPreviewCanvas();
-        updatePriceBreakdown();
-        if (state.currentRole === 'admin') {
-          renderAdminOrders();
-          renderAdminFrames();
-          renderAdminSizes();
-        }
-        if (state.currentRole === 'customer') {
-          renderCustomerOrders();
-          renderReferTab();
-        }
-        return true;
-      } finally {
-        isCloudSyncing = false;
-      }
-    }
-
-    async function testGasConnection() {
-      const url = document.getElementById('set-gas-url').value.trim();
-      if (!url || !url.startsWith('https://script.google.com/')) {
-        showToast('Enter a valid Google Apps Script Web App URL.', 'error');
-        return;
-      }
-      const btn = document.getElementById('btn-test-gas');
-      btn.disabled = true; btn.textContent = 'Testing...';
-      state.settings.gasWebAppUrl = url;
-      const res = await gasGet({ action: 'ping' });
-      btn.disabled = false; btn.textContent = 'Test Connection';
-
-      if (res && res.ok) {
-        saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-        applyBrandingAndSettings();
-        startAdminAutoSync();
-        showToast('Connected to Google Sheet Database! Live sync is now ON.', 'success');
-      } else {
-        showToast('Connection failed. Ensure Web App access is set to "Anyone".', 'error');
-      }
-    }
-
-    async function pushAllToGoogleSheet() {
-      const url = document.getElementById('set-gas-url').value.trim();
-      if (!url) {
-        showToast('Please paste your Google Apps Script Web App URL first.', 'error');
-        return;
-      }
-      readSettingsFromFormIntoState();
-      state.settings.gasWebAppUrl = url;
-      saveJSON(STORAGE_KEYS.SETTINGS, state.settings);
-
-      const btn = document.getElementById('btn-sync-gas');
-      btn.disabled = true; btn.textContent = 'Syncing...';
-      const res = await gasPost({
-        action: 'fullSync',
-        settings: state.settings,
-        frames: state.frames,
-        sizes: state.sizes,
-        customers: state.customers,
-        orders: state.orders
-      });
-      btn.disabled = false; btn.textContent = 'Sync All Now ☁️';
-
-      if (res && res.ok) {
-        applyBrandingAndSettings();
-        showToast('All data & Customer-Wise Summary synced to Google Sheet!', 'success');
-      } else {
-        showToast('Sync failed. Verify your Web App URL and deployment.', 'error');
-      }
-    }
-
-    // ==================== INITIALIZE ====================
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.settings.gasWebAppUrl) {
-        syncFromGoogleSheet({ silent: true, notifyNewOrders: state.currentRole === 'admin' });
-      }
-    });
-    window.addEventListener('focus', () => {
-      if (state.settings.gasWebAppUrl) {
-        syncFromGoogleSheet({ silent: true, notifyNewOrders: state.currentRole === 'admin' });
+        syncFromGoogleSheet({ silent: true });
       }
     });
 
     window.addEventListener('load', async () => {
-      refreshSavedEmailBanner();
       applyBrandingAndSettings();
       renderFrameGallery();
       renderSizeGallery();
